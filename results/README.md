@@ -62,3 +62,34 @@ bar's close, exits +15/30/60 min and close, vs. SPY. 2.75M events.
 
 Takeaway: no new independent edge; reinforces "strength early in the day in
 gappy/hot names tends to reverse by the close."
+
+## 3. VWAP reversion vs. hold (explore): `vwap_explore.md`
+
+5.7M checkpoint samples (10:00 ... 15:00). Long return vs. SPY by distance from
+session VWAP (in daily-vol units) and by share of the session spent above VWAP.
+
+- Mild, monotone **reversion toward VWAP**: far below (< -1 sd) +2.5 bp to close,
+  far above (> +1 sd) -18 bp (t -4.6). Every bucket is below round-trip costs.
+- Largest: > +1 sd above VWAP at 10:00, -33 bp (t only -1.6). Same "early strength
+  fades" theme.
+- **VWAP hold** (held above/below VWAP all session): **no effect** at any time of day.
+
+## 4-6. Volume spikes, overnight drift, intraday momentum (explore): `spike_mom_explore.md`
+
+- **First-5-minute volume spike** (>= 5x normal pace, 99k events): up-moves on a spike
+  fade (with a gap up: -28 bp, t -3.1); down-moves **against** a gap up (gap up, then
+  sold hard in the first 5 minutes) keep falling (+42 bp, t 3.4). Both are the
+  gap-up fade again; nothing independent.
+- **Overnight vs. intraday**: SPY +2.7 bp/night vs. ~0 intraday. Stocks under $5 lose
+  -22 bp/day intraday (t -2.5): a headwind for any long intraday trade in cheap names.
+- **Intraday momentum**: none. SPY first 30 min vs. last 30 min: corr 0.10,
+  0.1 bp/day (t 0.06). Cross-sectionally the last 30 min barely depends on the
+  morning move (< 3 bp).
+
+## Synthesis after exploration
+
+One theme recurs in five of six studies: **early strength in gappy/hot names fades
+by the close** (gap-up fade, failed upside breakouts, up volume-spike fade, far above
+VWAP). The other robust effect is **continuation of large gap-downs**. Breakout
+follow-through, VWAP-hold trends and intraday momentum show nothing. Two setups go
+to validation; see `validation_plan.md`.
