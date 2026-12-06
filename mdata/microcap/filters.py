@@ -68,6 +68,51 @@ def fund_feats(meta: pl.DataFrame) -> pl.DataFrame:
     ).select("key", "date", "ca", "tl", "cash", "ocf2", "fin4")
 
 
+def edgar_feats(meta: pl.DataFrame) -> pl.DataFrame | None:
+    """Same balance-sheet features from SEC XBRL facts (survivorship-free), using
+    only facts with filed < formation date and period end within 270 days."""
+    path = MC / "edgar_facts.parquet"
+    if not path.exists():
+        return None
+    f = pl.read_parquet(path).drop_nulls(["end", "filed"])
+    m = meta.select("key", "date").with_columns(
+        pl.col("key").str.split("#").list.first().str.split("|").list.first().alias("cik"),
+        (pl.col("date") - pl.duration(days=1)).alias("asof")).sort("asof")
+
+    def latest_instant(concepts: list[str], name: str) -> pl.DataFrame:
+        # first concept (in priority order) available; keep the latest period end filed by asof
+        x = f.filter(pl.col("concept").is_in(concepts) & pl.col("start").is_null()).with_columns(
+            pl.col("concept").replace_strict({c: i for i, c in enumerate(concepts)}, return_dtype=pl.Int32).alias("pri"))
+        x = x.sort("filed", "end", "pri").select("cik", "filed", "end", "val", "pri")
+        return x.rename({"val": name, "end": f"{name}_end", "filed": f"{name}_filed"})
+
+    out = m
+    for concepts, name in ((["AssetsCurrent"], "e_ca"), (["Liabilities"], "e_tl"),
+                           (["LiabilitiesAndStockholdersEquity"], "e_tle"), (["StockholdersEquity"], "e_eq")):
+        x = latest_instant(concepts, name).drop("pri")
+        # value for the most recent period end among facts filed before asof
+        x = x.sort(f"{name}_filed").with_columns(pl.col(f"{name}_end").cum_max().over("cik").alias("_mx"))
+        x = x.filter(pl.col(f"{name}_end") == pl.col("_mx")).drop("_mx")
+        out = out.sort("asof").join_asof(x.sort(f"{name}_filed"), left_on="asof", right_on=f"{name}_filed",
+                                         by="cik", strategy="backward")
+    ocf = f.filter((pl.col("concept") == "NetCashProvidedByUsedInOperatingActivities") & pl.col("start").is_not_null())
+    ocf = ocf.with_columns(((pl.col("end") - pl.col("start")).dt.total_days() / 30.44).alias("months")).filter(
+        pl.col("months").is_between(2.5, 12.5)).with_columns((pl.col("val") / pl.col("months")).alias("e_ocf_m"))
+    # keep only facts that were the most recent period end at the time they were filed
+    # (later filings restate old quarters as comparatives; those must not replace newer data)
+    ocf = ocf.sort("filed", "end").with_columns(pl.col("end").cum_max().over("cik").alias("_mx")).filter(
+        pl.col("end") == pl.col("_mx"))
+    ocf = ocf.select("cik", pl.col("filed").alias("ocf_filed"), pl.col("end").alias("ocf_end"), "e_ocf_m")
+    out = out.sort("asof").join_asof(ocf, left_on="asof", right_on="ocf_filed", by="cik", strategy="backward")
+    fresh = lambda c: (pl.col("date") - pl.col(c)).dt.total_days() <= 270
+    tl = pl.coalesce(pl.col("e_tl"), pl.col("e_tle") - pl.col("e_eq"))
+    return out.with_columns(
+        pl.when(fresh("e_ca_end")).then(pl.col("e_ca")).alias("e_ca"),
+        pl.when(fresh("e_ca_end")).then(tl).alias("e_tl"),
+        pl.when(fresh("ocf_end")).then(pl.col("e_ocf_m")).alias("e_ocf_m"),
+    ).select("key", "date", "e_ca", "e_tl", "e_ocf_m")
+
+
 def build() -> tuple:
     d = attach_details(load())
     m = d.meta.with_row_index("_i")
@@ -81,6 +126,11 @@ def build() -> tuple:
         (pl.col("fin4") / pl.col("mcap")).alias("raised_mcap"),
         (pl.col("ocf2") >= 0).alias("cf_positive"),
     )
+    ef = edgar_feats(d.meta)
+    if ef is not None:
+        m = m.join(ef, on=["key", "date"], how="left").sort("_i").with_columns(
+            (pl.col("e_ca") / (-3 * pl.col("e_ocf_m")).clip(lower_bound=1.0)).alias("runway_q_e"),
+            ((pl.col("e_ca") - pl.col("e_tl")) / pl.col("mcap")).alias("ncav_mcap_e"))
     assert m.height == d.meta.height
     d.meta = m.drop("_i")
     s0 = ((pl.col("exch").is_in(["XNAS", "XASE"])) & pl.col("close").is_between(0.20, 5) & (pl.col("adv20") >= 1e5)
@@ -210,6 +260,26 @@ def bias_section(d, per) -> str:
         for p in PERIODS:
             r = evaluate(m, sel, per, p)
             rows.append({"filter": nm, "period": p, **{k: r.get(k) for k in ["names/mo", "mean net %", "cohort mean %", "t", "excess vs S0 %", "excess t"]}})
+    if "runway_q_e" in m.columns:
+        he = price_only & (pl.col("ncav_mcap_e") >= 0) & (pl.col("runway_q_e") >= 4)
+        tests_e = {"H with SEC EDGAR fundamentals (survivorship-free)": he}
+        iss_e = m.group_by("cik").agg((pl.col("end_type") == 1).any().alias("later_delisted"),
+                                      pl.col("e_ca").is_not_null().any().alias("has"))
+        rows.append({"filter": "EDGAR coverage: later-delisted / survivors %", "period": "",
+                     "names/mo": None, "mean net %": round(100 * float(iss_e.filter(pl.col("later_delisted"))["has"].mean()), 0),
+                     "cohort mean %": round(100 * float(iss_e.filter(~pl.col("later_delisted"))["has"].mean()), 0)})
+        sel = m.select(he.fill_null(False)).to_series().to_numpy()
+        for p in PERIODS:
+            r = evaluate(m, sel, per, p)
+            rows.append({"filter": "H with SEC EDGAR fundamentals (survivorship-free)", "period": p,
+                         **{k: r.get(k) for k in ["names/mo", "mean net %", "cohort mean %", "t", "excess vs S0 %", "excess t"]}})
+        sse = d.subset(sel)
+        rese = pl.DataFrame([P.stats(P.run(sse, RULE, capital=13_000, max_pos=25, seed=sd, start="2021-12-01",
+                                           end="2025-10-31", sims=simulate(sse, RULE))) for sd in range(20)])
+        edgar_line = (f"\n\nEDGAR-based H holdout portfolio: CAGR {rese['CAGR %'].median()}%, "
+                      f"MaxDD {rese['MaxDD %'].median()}%, Sharpe {rese['Sharpe'].median()}.")
+    else:
+        edgar_line = "\n\n(SEC EDGAR facts not downloaded: run `python -m mdata.microcap.edgar` to add the survivorship-free version of H.)"
     # within Massive-covered issuers only
     mc = m.filter(pl.Series(incov))
     perc = per[incov]
@@ -231,7 +301,7 @@ def bias_section(d, per) -> str:
             + "\n\nWithin Massive-covered issuers only (excess is vs. covered S0; absolute levels still inflated):\n\n"
             + md(pl.DataFrame(rows2))
             + f"\n\nBias-free holdout portfolio, H price-only part ($13k, 25 slots, 20 seeds): CAGR {res['CAGR %'].median()}%, "
-            f"MaxDD {res['MaxDD %'].median()}%, Sharpe {res['Sharpe'].median()}, invested {res['avg invested %'].median()}%.\n")
+            f"MaxDD {res['MaxDD %'].median()}%, Sharpe {res['Sharpe'].median()}, invested {res['avg invested %'].median()}%." + edgar_line + "\n")
 
 
 def main() -> None:

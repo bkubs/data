@@ -14,8 +14,8 @@ Fundamental coverage in S0 (share of positions with the field): {'runway_q': 0.4
 | filter | period | positions | names/mo | mean net % | cohort mean % | t | excess vs S0 % | excess t |
 |---|---|---|---|---|---|---|---|---|
 | S0 base | train | 5587 | 63.5 | -8.8 | -12.1 | -3.5 | 0 | nan |
-| S0 base | validate | 7465 | 248.8 | 25.2 | 16.3 | 0.79 | -0 | -1.63 |
-| S0 base | holdout | 18786 | 408.4 | -7.7 | -8.7 | -1.53 | 0 | 3.65 |
+| S0 base | validate | 7465 | 248.8 | 25.2 | 16.3 | 0.79 | 0 | 2.95 |
+| S0 base | holdout | 18786 | 408.4 | -7.7 | -8.7 | -1.53 | -0 | -1.66 |
 | H pre-registered | train | 313 | 4.4 | 9.1 | -4.1 | -0.7 | 7.5 | 1.05 |
 | H pre-registered | validate | 437 | 15.1 | 21.2 | 28.1 | 1.12 | 10.6 | 1.2 |
 | H pre-registered | holdout | 1439 | 31.3 | 13.5 | 10.7 | 1.48 | 19.4 | 5.58 |
@@ -30,9 +30,9 @@ Fundamental coverage in S0 (share of positions with the field): {'runway_q': 0.4
 
 | filter | period | positions | names/mo | mean net % | cohort mean % | t | excess vs S0 % | excess t |
 |---|---|---|---|---|---|---|---|---|
-| S0 base | train | 5587 | 63.5 | -20.4 | -29.3 | -3.74 | 0 | 0.3 |
-| S0 base | validate | 7465 | 248.8 | 17.8 | 12.6 | 1.3 | 0 | 0.41 |
-| S0 base | holdout | 18786 | 408.4 | -20.2 | -19.8 | -4.39 | -0 | -0.85 |
+| S0 base | train | 5587 | 63.5 | -20.4 | -29.3 | -3.74 | 0 | nan |
+| S0 base | validate | 7465 | 248.8 | 17.8 | 12.6 | 1.3 | -0 | -1.14 |
+| S0 base | holdout | 18786 | 408.4 | -20.2 | -19.8 | -4.39 | -0 | -1.98 |
 | H pre-registered | train | 313 | 4.4 | -2.8 | -17.5 | -2.39 | 8.6 | 1.12 |
 | H pre-registered | validate | 437 | 15.1 | 18 | 23.3 | 2.5 | 10.8 | 1.38 |
 | H pre-registered | holdout | 1439 | 31.3 | 1.2 | -0.9 | -0.28 | 18.9 | 5.75 |
@@ -47,9 +47,9 @@ Fundamental coverage in S0 (share of positions with the field): {'runway_q': 0.4
 
 | filter | period | positions | names/mo | mean net % | cohort mean % | t | excess vs S0 % | excess t |
 |---|---|---|---|---|---|---|---|---|
-| S0 base | train | 5587 | 63.5 | -12.4 | -16.3 | -3.87 | 0 | nan |
-| S0 base | validate | 7465 | 248.8 | 47.5 | 29 | 0.76 | 0 | 0.04 |
-| S0 base | holdout | 18786 | 408.4 | -15.9 | -17.6 | -2.23 | 0 | 1.08 |
+| S0 base | train | 5587 | 63.5 | -12.4 | -16.3 | -3.87 | -0 | -0.03 |
+| S0 base | validate | 7465 | 248.8 | 47.5 | 29 | 0.76 | 0 | 1.74 |
+| S0 base | holdout | 18786 | 408.4 | -15.9 | -17.6 | -2.23 | 0 | 0.39 |
 | H pre-registered | train | 313 | 4.4 | 18.9 | -3.9 | -0.35 | 11.3 | 1.18 |
 | H pre-registered | validate | 437 | 15.1 | 44 | 47.7 | 1.21 | 16.1 | 2.73 |
 | H pre-registered | holdout | 1439 | 31.3 | 13.4 | 8.9 | 1.13 | 26.5 | 5.04 |
@@ -69,7 +69,7 @@ Fundamental coverage in S0 (share of positions with the field): {'runway_q': 0.4
 | GR greedy | -21.15 | -70.5 | -0.705 | 64 | 22 |
 | LS top 20% | -22.7 | -75.1 | -0.63 | 71 | 22 |
 
-Benchmarks same window (CAGR): IWM 7.0%, IWC 6.9%, SPY 12.6%, BIL 3.8%, IBB 8.0%, XBI 7.1%
+Benchmarks same window (CAGR): IBB 8.0%, IWM 7.0%, IWC 6.9%, BIL 3.8%, XBI 7.1%, SPY 12.6%
 
 ## Survivorship check on fundamentals
 
@@ -107,4 +107,6 @@ Within Massive-covered issuers only (excess is vs. covered S0; absolute levels s
 | covered: H price-only part | holdout | 53.1 | 9 | 2.9 | 0.59 | 7.3 | 2.22 |
 
 Bias-free holdout portfolio, H price-only part ($13k, 25 slots, 20 seeds): CAGR -13.2%, MaxDD -66.2%, Sharpe -0.21500000000000002, invested 73.0%.
+
+(SEC EDGAR facts not downloaded: run `python -m mdata.microcap.edgar` to add the survivorship-free version of H.)
 
