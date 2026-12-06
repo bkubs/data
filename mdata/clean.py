@@ -1,6 +1,7 @@
 """Clean one raw minute-aggregate day file -> 1m bars, 5m bars, daily summary.
 
-Input : data/raw/us_stocks_sip/minute_aggs_v1/YYYY/MM/YYYY-MM-DD.csv.gz
+Input : data/raw/us_stocks_sip/minute_aggs_v1/YYYY/MM/YYYY-MM-DD.csv.gz (flat files)
+        or a DataFrame from mdata.rest_ingest (REST source; adds per-bar `vwap`)
 Output: data/clean/bars_1m/YYYY-MM-DD.parquet
         data/clean/bars_5m/YYYY-MM-DD.parquet
         data/clean/daily_parts/YYYY-MM-DD.parquet
@@ -105,9 +106,11 @@ def clean_minute(raw: pl.DataFrame, d: date) -> tuple[pl.DataFrame, dict]:
     stats["rows_spike"] = int(df["spike"].sum())
     stats["rows_ohlc_fixed"] = int(df["ohlc_fixed"].sum())
 
+    if "vwap" not in df.columns:
+        df = df.with_columns(vwap=pl.lit(None, pl.Float64))
     out = df.select(
         pl.lit(d).alias("date"), "ticker", "ts", pl.col("mod").alias("minute_of_day"), "session",
-        "open", "high", "low", "close", "volume",
+        "open", "high", "low", "close", "volume", "vwap",
         pl.col("transactions").cast(pl.Int32), "spike", "ohlc_fixed",
     )
     stats["rows_clean"] = out.height
@@ -130,19 +133,23 @@ def make_5m(b1: pl.DataFrame) -> pl.DataFrame:
             .group_by("ticker", "bucket", maintain_order=True)
             .agg(pl.first("date"), pl.first("session"),
                  pl.first("open"), pl.max("hi_c").alias("high"), pl.min("lo_c").alias("low"),
-                 pl.last("close"), pl.sum("volume"), pl.sum("transactions"),
+                 pl.last("close"), pl.sum("volume"),
+                 ((pl.col("vwap") * pl.col("volume")).sum() / pl.col("volume").sum()).alias("vwap"),
+                 pl.sum("transactions"),
                  pl.len().cast(pl.Int8).alias("n_1m"), pl.sum("spike").cast(pl.Int8).alias("n_spike"))
             .with_columns(minute_of_day=(pl.col("bucket").dt.hour().cast(pl.Int16) * 60
                                          + pl.col("bucket").dt.minute().cast(pl.Int16)))
             .rename({"bucket": "ts"})
+            .with_columns(pl.col("vwap").fill_nan(None))
             .select("date", "ticker", "ts", "minute_of_day", "session", "open", "high", "low",
-                    "close", "volume", "transactions", "n_1m", "n_spike")
+                    "close", "volume", "vwap", "transactions", "n_1m", "n_spike")
             .sort("ticker", "ts"))
 
 
 def make_daily_part(b1: pl.DataFrame, early_close: bool) -> pl.DataFrame:
-    b = b1.with_columns(*_clean_hl(), dv=(pl.col("high") + pl.col("low") + pl.col("close")) / 3
-                        * pl.col("volume"))
+    # Dollar volume: per-bar VWAP when available (REST), else typical price.
+    px = pl.coalesce("vwap", (pl.col("high") + pl.col("low") + pl.col("close")) / 3)
+    b = b1.with_columns(*_clean_hl(), dv=px * pl.col("volume"))
     s = pl.col("session")
     rth, pre, post, ovn = s == "rth", s == "pre", s == "post", s == "overnight"
     agg = b.group_by("ticker").agg(
@@ -175,13 +182,22 @@ def make_daily_part(b1: pl.DataFrame, early_close: bool) -> pl.DataFrame:
                             pl.lit(early_close).alias("early_close")).sort("ticker")
 
 
+def outputs_exist(d: date) -> bool:
+    return all((p / f"{d}.parquet").exists()
+               for p in (C.BARS_1M_DIR, C.BARS_5M_DIR, C.DAILY_PARTS_DIR))
+
+
 def process_day(d: date, path: Path, force: bool = False) -> dict:
+    if not force and outputs_exist(d):
+        return {"date": d, "skipped": True}
+    return process_frame(pl.read_csv(path, schema_overrides=RAW_SCHEMA), d)
+
+
+def process_frame(raw: pl.DataFrame, d: date) -> dict:
+    """Clean one day's raw minute bars (all tickers) and write the three outputs."""
     out1 = C.BARS_1M_DIR / f"{d}.parquet"
     out5 = C.BARS_5M_DIR / f"{d}.parquet"
     outd = C.DAILY_PARTS_DIR / f"{d}.parquet"
-    if not force and out1.exists() and out5.exists() and outd.exists():
-        return {"date": d, "skipped": True}
-    raw = pl.read_csv(path, schema_overrides=RAW_SCHEMA)
     b1, stats = clean_minute(raw, d)
     for p in (out1, out5, outd):
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -190,6 +206,17 @@ def process_day(d: date, path: Path, force: bool = False) -> dict:
     make_5m(b1).write_parquet(out5, **kw)
     make_daily_part(b1, stats["early_close"]).write_parquet(outd, **kw)
     return stats
+
+
+def append_log(log: list[dict]) -> None:
+    if not log:
+        return
+    p = C.CLEAN_DIR / "clean_log.parquet"
+    new = pl.DataFrame(log)
+    if p.exists():
+        old = pl.read_parquet(p).filter(~pl.col("date").is_in(new["date"].implode()))
+        new = pl.concat([old, new], how="diagonal_relaxed")
+    new.sort("date").write_parquet(p)
 
 
 def main() -> None:
@@ -217,13 +244,7 @@ def main() -> None:
                 print(f"  [{i}/{len(files)}] {st['date']} rows={st['rows_clean']:,} "
                       f"tickers={st['tickers']:,} bad={st['rows_bad']} dup={st['rows_dup']} "
                       f"spike={st['rows_spike']} early_close={st['early_close']}")
-    if log:
-        p = C.CLEAN_DIR / "clean_log.parquet"
-        new = pl.DataFrame(log)
-        if p.exists():
-            old = pl.read_parquet(p).filter(~pl.col("date").is_in(new["date"].implode()))
-            new = pl.concat([old, new], how="diagonal_relaxed")
-        new.sort("date").write_parquet(p)
+    append_log(log)
 
 
 if __name__ == "__main__":

@@ -4,7 +4,9 @@ from __future__ import annotations
 import time
 from typing import Iterator
 
+import orjson
 import requests
+from requests.adapters import HTTPAdapter
 
 from . import config
 
@@ -12,6 +14,7 @@ from . import config
 class MassiveREST:
     def __init__(self, key: str | None = None, timeout: int = 60):
         self.s = requests.Session()
+        self.s.mount("https://", HTTPAdapter(pool_connections=4, pool_maxsize=64))
         key = key if key is not None else config.api_key()
         if key:
             self.s.headers["Authorization"] = f"Bearer {key}"
@@ -35,7 +38,7 @@ class MassiveREST:
                 raise SystemExit(f"Massive auth error {r.status_code}: {r.text[:300]}. "
                                  "Check MASSIVE_API_KEY.")
             r.raise_for_status()
-            return r.json()
+            return orjson.loads(r.content)
         raise RuntimeError(f"Giving up on {url}")
 
     def paginate(self, url: str, params: dict | None = None) -> Iterator[dict]:

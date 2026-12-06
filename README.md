@@ -32,10 +32,27 @@ cp .env.example .env   # then fill in the three keys + DATA_DIR
 Keys are on https://massive.com/dashboard/keys. **Flat Files need the S3 Access
 Key + Secret Key**, which are different from the REST API key.
 
-Disk: ~13 GB raw (2 years of minute files) + ~10-15 GB cleaned. RAM: ~3 GB per
+Disk: ~13 GB raw flat files (or ~18 GB of REST Parquet) + ~15-20 GB cleaned. RAM: ~3 GB per
 `clean` worker.
 
 ## Run
+
+Two interchangeable sources produce the same `clean/` outputs:
+
+**A. REST API only** (what this project currently uses; needs just `MASSIVE_API_KEY`):
+
+```bash
+bash scripts/run_all_rest.sh 2024-10-01 2026-12-04
+```
+
+`mdata.rest_ingest` pulls grouped daily bars for every stock, selects tickers
+that were liquid on at least one day (close >= $1 and >= $500k traded; ETFs only
+with a median of >= $1M/day; no warrants/rights/units/preferreds), then downloads
+their full-range 1m bars (with per-bar VWAP), roughly 9k tickers and ~50 min at
+16 threads. Never-liquid names are skipped, and they're outside any tradable
+universe anyway.
+
+**B. Flat files over S3** (all tickers; needs the S3 keys):
 
 ```bash
 bash scripts/run_all.sh 2024-10-01          # everything, through the latest file
@@ -92,7 +109,7 @@ con.sql("select date, count(*) from bars_5m where session='rth' group by 1").sho
 - Symbol changes (e.g. a rename) break a ticker's history: the new symbol starts
   with `n_hist = 0` and drops out of the universe for 20 days.
 - Halts aren't marked explicitly; they show up as missing minutes.
-- VWAP is approximated from minute bars (typical price × volume).
+- VWAP: exact per-bar VWAP from REST; with flat files it's approximated from typical price × volume.
 - Minute aggregates follow Massive's trade-condition rules (odd lots, out-of-sequence
   prints, etc.); we don't rebuild bars from ticks.
 - `mdata.sample_from_rest` builds a few-ticker sample via REST in the same layout
