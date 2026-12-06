@@ -120,3 +120,10 @@ con.sql("select date, count(*) from bars_5m where session='rth' group by 1").sho
 ```bash
 python -m pytest tests -q
 ```
+
+## Microcap volatility-harvesting study (daily, 2012-2026)
+
+`mdata/microcap/` is a separate, daily-bar pipeline (grouped daily bars, split audit,
+point-in-time shares/SIC, forward value paths, exit-rule and portfolio simulators).
+Report: `results/microcap_report.md`; all tables: `results/microcap_tables.md`.
+Data lands in `DATA_DIR/microcap/` (~1 GB). Run order is at the end of the report.

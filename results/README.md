@@ -229,3 +229,10 @@ Gap study (explore) without earnings days: the gap-up fade gets *stronger*
 (4-6%: -70 bp, t -5.7, was -62; >10%: -133 bp, t -6.4), consistent with "gaps
 without news fade". Verdicts unchanged: A positive but not significant out of
 sample, B fails.
+
+## Microcap "volatility harvesting" (daily, 2012-2026): `microcap_report.md`
+
+Buying a basket of low-priced, high-volatility biotech microcaps and selling into
+spikes: 37% of positions double within a year, but there's no positive expected return after costs
+(0 of 192 exit rules with t > 2; 2017-2026 portfolio CAGR about -2% with a -74% drawdown
+vs. XBI +10.6%). Tables in `microcap_tables.md`, CSVs in `microcap/`.
