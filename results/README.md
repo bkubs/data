@@ -119,3 +119,32 @@ Frozen setups from `validation_plan.md`, short 09:31 -> close, equal weight, raw
 - Market moves don't explain it: SPY rose ~12-14% in both periods and moved ~+6 bp
   on average over the trade windows.
 - The holdout (2026-09-01 .. 2026-12-04) remains untouched.
+
+## Side study: is VWAP a real ML feature for MPWR (1m/5m)? `ml_vwap.md`
+
+LightGBM direction classifiers per ticker, causal features, trained on explore,
+scored on validate. Significance = out-of-sample AUC lost when a feature group is
+removed and the model retrained (95% day-block bootstrap CI).
+
+**MPWR results**
+- **Session VWAP** (distance from the running VWAP, its slope, time above it): removing
+  it *raises* AUC slightly (-0.001 to -0.011). Not predictive beyond recent returns.
+- **The bar's own VWAP vs. its close** (`bar_vw_dev`): top feature in every model.
+  Removing it costs 0.014-0.017 AUC on the close-to-close target (CI excludes 0).
+  Out of sample: close printed below where the bar's volume traded -> next 5 min
+  +3.4 bp; above -> -4.7 bp (top-bottom decile spread 8 bp).
+- **Full-day VWAP (lookahead)**: AUC 0.53 -> 0.60-0.69. Any model using daily-bar
+  VWAP (e.g. the `vw` field of daily aggregates) on intraday rows is leaking.
+- Targets built from VWAPs (e.g. next bar's VWAP vs. this bar's) give AUC up to 0.78,
+  but that is mechanical: an average lags the latest price, so it "predicts" itself.
+
+**Why**: the last trade of a 1-minute bar is a noisy estimate of price (bid/ask
+bounce, odd lots, small temporary impact); the bar VWAP averages that noise out, so
+close - VWAP is mostly noise that reverts. It's strongest where prints are sparse
+and expensive: MPWR has ~83 trades and ~755 shares per minute at ~$1,380
+(top-bottom spread 8 bp), vs. NVDA ~4,240 trades/min (0.7 bp), AAPL 0.4, MSFT 0.2.
+Similar pattern in other high-priced, thinner names (ADI 3.4, COST 2.1, LLY 2.0, KLAC 1.9).
+
+**Tradability**: ~3-5 bp per side from the extremes is about the size of MPWR's
+half-spread, so with market orders it's gone. It's a liquidity-provision
+(limit-order) effect, not a directional signal.
