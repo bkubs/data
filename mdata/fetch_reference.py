@@ -3,12 +3,16 @@
   tickers.parquet    active AND delisted stock tickers (survivorship-safe)
   splits.parquet     all split / stock-dividend events
   dividends.parquet  cash dividends (for overnight/gap adjustments)
+  earnings.parquet   earnings release dates: filing dates of SEC 8-Ks that contain
+                     Item 2.02 (Results of Operations). Foreign issuers file 6-K
+                     instead and are NOT covered.
 
 Usage: python -m mdata.fetch_reference [--since 2024-01-01]
 """
 from __future__ import annotations
 
 import argparse
+import re
 
 import polars as pl
 
@@ -57,6 +61,41 @@ def fetch_dividends(api: MassiveREST, since: str) -> pl.DataFrame:
     return df
 
 
+ITEM_202 = re.compile(r"Item\s*2\.02", re.I)
+
+
+def _earnings_day(api: MassiveREST, d: str) -> list[dict]:
+    """All 8-Ks filed on date d whose Items include 2.02 (Results of Operations)."""
+    out = []
+    for r in api.paginate("/stocks/filings/8-K/vX/text",
+                          {"filing_date": d, "limit": 100,
+                           "fields": "ticker,cik,filing_date,accession_number,form_type,items_text"}):
+        if r.get("ticker") and ITEM_202.search(r.get("items_text") or ""):
+            out.append({"ticker": r["ticker"], "cik": r.get("cik"), "filing_date": r["filing_date"],
+                        "form_type": r.get("form_type"), "accession_number": r.get("accession_number")})
+    return out
+
+
+def fetch_earnings(api: MassiveREST, since: str, until: str | None = None) -> pl.DataFrame:
+    """Earnings release dates = filing dates of 8-Ks containing Item 2.02.
+    (The categorized /disclosures feed misses most of them, so the item text is used.)"""
+    import concurrent.futures as cf
+    from datetime import date, timedelta
+    d0 = date.fromisoformat(since)
+    d1 = date.fromisoformat(until) if until else date.today()
+    days = [str(d0 + timedelta(i)) for i in range((d1 - d0).days + 1)
+            if (d0 + timedelta(i)).weekday() < 5]
+    rows = []
+    with cf.ThreadPoolExecutor(16) as ex:
+        for i, res in enumerate(ex.map(lambda d: _earnings_day(api, d), days), 1):
+            rows += res
+            if i % 100 == 0:
+                print(f"  {i}/{len(days)} days, {len(rows)} earnings 8-Ks", flush=True)
+    df = pl.DataFrame(rows, schema={"ticker": pl.Utf8, "cik": pl.Utf8, "filing_date": pl.Utf8,
+                                    "form_type": pl.Utf8, "accession_number": pl.Utf8})
+    return df.with_columns(pl.col("filing_date").str.to_date()).unique(["ticker", "filing_date"])
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--since", default=str(config.DEFAULT_START))
@@ -78,6 +117,11 @@ def main() -> None:
     d = fetch_dividends(api, a.since)
     d.write_parquet(config.REF_DIR / "dividends.parquet")
     print(f"  saved {d.height} dividend rows")
+
+    print("Fetching earnings dates (8-K) ...")
+    e = fetch_earnings(api, a.since)
+    e.write_parquet(config.REF_DIR / "earnings.parquet")
+    print(f"  saved {e.height} ticker-earnings dates")
 
 
 if __name__ == "__main__":

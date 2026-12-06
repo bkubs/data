@@ -18,9 +18,12 @@ Columns added on top of the raw daily summary:
                                  rolling stats over the PRIOR 20 trading days
                                  (today excluded -> safe to use at today's open);
                                  days with no trades count as zero volume
-  universe_equity                default tradable-universe flag, prior-day info only:
-                                 equity type, prev close >= $2 (today's basis),
-                                 adv20 >= $2M, n_hist >= 20
+  near_earnings                  within 1 trading day (-1/0/+1) of an earnings release
+                                 (8-K Item 2.02 filing date)
+  universe_all                   equity type, prev close >= $2 (today's basis),
+                                 adv20 >= $2M, n_hist >= 20 (prior-day info only)
+  universe_equity                default tradable universe = universe_all and not
+                                 near_earnings
 
 Usage: python -m mdata.build_daily [--min-price 2] [--min-adv 2e6]
 """
@@ -111,6 +114,26 @@ def ticker_ref(daily: pl.DataFrame) -> pl.DataFrame:
     return j.drop("key")
 
 
+def earnings_window(cal: pl.DataFrame) -> pl.DataFrame:
+    """(ticker, day_idx) pairs within 1 trading day of an earnings release.
+
+    Release day = 8-K Item 2.02 filing date, moved to the next trading day if it is
+    not one. Days -1, 0 and +1 are flagged: 0 covers pre-market releases, +1 the
+    first full session after an after-close release. Foreign issuers (6-K filers,
+    many ADRs) have no dates here."""
+    p = C.REF_DIR / "earnings.parquet"
+    if not p.exists():
+        print("WARNING: no ref/earnings.parquet - earnings days not excluded")
+        return pl.DataFrame(schema={"ticker": pl.Utf8, "day_idx": pl.UInt32, "near_earnings": pl.Boolean})
+    e = pl.read_parquet(p).select("ticker", "filing_date").sort("filing_date") \
+        .filter(pl.col("filing_date") >= cal["date"].min())  # older filings would map to day 0
+    e = e.join_asof(cal.select("date", "day_idx").sort("date"), left_on="filing_date",
+                    right_on="date", strategy="forward").drop_nulls("day_idx")
+    w = e.select("ticker", pl.concat_list(pl.col("day_idx").cast(pl.Int64) + k for k in (-1, 0, 1))
+                 .alias("day_idx")).explode("day_idx").filter(pl.col("day_idx") >= 0)
+    return w.unique().with_columns(pl.col("day_idx").cast(pl.UInt32), near_earnings=pl.lit(True))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--min-price", type=float, default=2.0)
@@ -174,11 +197,15 @@ def main() -> None:
         prev_close_raw_today=pl.col("prev_close_adj") / f,
         gap=pl.col("open_adj") / pl.col("prev_close_adj") - 1,
     ).with_columns(
-        universe_equity=(pl.col("type").is_in(list(C.EQUITY_TYPES))
-                         & (pl.col("prev_close_raw_today") >= a.min_price)
-                         & (pl.col("adv20") >= a.min_adv)
-                         & (pl.col("n_hist") >= 20)).fill_null(False),
+        universe_all=(pl.col("type").is_in(list(C.EQUITY_TYPES))
+                      & (pl.col("prev_close_raw_today") >= a.min_price)
+                      & (pl.col("adv20") >= a.min_adv)
+                      & (pl.col("n_hist") >= 20)).fill_null(False),
     )
+    d = d.join(earnings_window(cal), on=["ticker", "day_idx"], how="left").with_columns(
+        near_earnings=pl.col("near_earnings").fill_null(False))
+    # Default universe excludes trading days -1, 0, +1 around an earnings release.
+    d = d.with_columns(universe_equity=pl.col("universe_all") & ~pl.col("near_earnings"))
     d = d.sort("date", "ticker")
     d.write_parquet(C.DAILY_PATH, compression="zstd", statistics=True)
 

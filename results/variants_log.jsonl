@@ -10,3 +10,6 @@
 {"ts": "2026-12-06T17:11:14", "study": "ml_vwap", "tickers": ["MPWR"], "configs": [["1m", 5], ["1m", 15], ["5m", 1], ["5m", 3]], "train": "explore", "test": "validate"}
 {"ts": "2026-12-06T17:20:17", "study": "barvw_scan", "tickers": 1541, "signal": "top10% |vw/close-1|", "cost": "Roll spread"}
 {"ts": "2026-12-06T18:35:05", "study": "xs_features", "n": 500, "features": ["seas_20", "seas_1", "ind_r30", "rel_r30", "rel_r60", "r30", "r60", "bvc_30", "clv_30", "vsurp", "rv_ratio", "r_open", "gap", "r_prev_day", "vwap_dev", "spy_r30", "slot"], "horizon": "30m", "model": "lgbm regression on demeaned y"}
+{"ts": "2026-12-06T18:42:22", "study": "candidates", "period": "explore", "setups": ["A_lowvol_gapup_fade", "B_big_gapdown_cont"]}
+{"ts": "2026-12-06T18:42:30", "study": "candidates", "period": "validate", "setups": ["A_lowvol_gapup_fade", "B_big_gapdown_cont"]}
+{"ts": "2026-12-06T18:42:51", "study": "gap", "period": "explore", "min_gap": 0.02, "entry": "09:31", "horizons": [5, 15, 30, 60, "close"], "market_adj": "SPY", "splits": ["gap", "gap x price", "gap x liq", "gap x relvol"]}

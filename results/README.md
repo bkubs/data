@@ -204,3 +204,28 @@ about a fifth of the cost of trading on them. They are only useful where trading
 cost is already being paid for another reason (execution timing), or if combined
 into a much slower signal. The bar-derived order-flow proxies are weak stand-ins for
 real signed trades and quotes.
+
+## Earnings-day exclusion (added after validation)
+
+Earnings dates = filing dates of SEC 8-Ks containing **Item 2.02** (Results of
+Operations), from Massive's 8-K text endpoint (the categorized disclosure feed misses
+most releases). 38.5k releases for 4.7k tickers (median 9 per ticker over the
+period; MPWR: all 10 quarters). A filing on a non-trading day moves to the next
+trading day. Trading days -1, 0, +1 are flagged `near_earnings` and removed from the
+default `universe_equity` (the old universe is kept as `universe_all`). That's 4.2% of
+universe days. **Not covered**: foreign issuers that file 6-K instead of 8-K (most
+ADRs).
+
+Re-run (`*_incl_earnings.md` keep the earlier versions). Validation data had already
+been seen, so this is a sensitivity check, not a fresh test:
+
+| | A explore | A validate | B explore | B validate |
+|---|---|---|---|---|
+| trades (vs. incl. earnings) | 4,976 (-7%) | 2,532 (-7%) | 1,698 (-37%) | 772 (-38%) |
+| net per trade (bp) | +130 (was +124) | +26 (was +20) | +143 (was +95) | -102 (was -91) |
+| t (daily, net) | 1.27 | 0.71 | 2.43 | -0.25 |
+
+Gap study (explore) without earnings days: the gap-up fade gets *stronger*
+(4-6%: -70 bp, t -5.7, was -62; >10%: -133 bp, t -6.4), consistent with "gaps
+without news fade". Verdicts unchanged: A positive but not significant out of
+sample, B fails.
