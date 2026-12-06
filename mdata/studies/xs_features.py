@@ -217,10 +217,16 @@ def ic_table(s: pl.DataFrame, col: str) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=500)
+    ap.add_argument("--rebuild", action="store_true", help="rebuild the cached panel")
     a = ap.parse_args()
-    s = build(a.n)
-    s.select(["ticker", "date", "slot", "period", "y", "spread"] + FEATS).write_parquet(
-        C.CLEAN_DIR / "xs_panel.parquet")
+    cache = C.CLEAN_DIR / f"xs_panel_{a.n}.parquet"
+    if cache.exists() and not a.rebuild:
+        s = pl.read_parquet(cache)
+    else:
+        s = build(a.n)
+        keep = ["ticker", "date", "period", "y", "spread"] + FEATS  # FEATS includes slot
+        s = s.select(keep)
+        s.write_parquet(cache)
     print(f"panel: {s.height:,} rows, {s['ticker'].n_unique()} tickers", flush=True)
     pl.Config.set_tbl_rows(40)
     pl.Config.set_tbl_cols(20)
