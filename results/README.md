@@ -375,3 +375,29 @@ Long-short = top minus bottom decile, t on monthly averages (33 months).
   the literature finding PEAD has largely disappeared in liquid US stocks.
 - Per the plan, nothing passed exploration, so the validation and test periods were
   NOT used; they remain clean for a future PEAD-type idea.
+
+## Insider buying (explore 2017-2020): `insider_explore.md`, plan `insider_plan.md`
+
+Form 4 open-market purchases (code P, 453k rows 2016-2026, 8.1k issuers), officers and
+directors only, no 10b5-1 plans, no amendments; issuer CIK mapped to the ticker trading
+on the filing date (delisted names kept). Long at the close of the first trading day
+after the filing; universe >= $2, ADV >= $1M; costs 10-80 bp round trip by liquidity.
+
+Two benchmarks:
+1. **vs. SPY (pre-registered)**: misleading here, because insider-bought stocks are mostly
+   small caps and small caps lagged SPY in 2017-2020.
+2. **vs. same-day, same-liquidity-tier stocks, buy-and-hold** (`insider_bench.py`; a
+   daily-rebalanced equal-weight benchmark was also tried and rejected: it is inflated
+   by bid-ask bounce in small stocks).
+
+| signal | events | 20d vs SPY | 20d vs size peers | 60d vs SPY | 60d vs size peers | net t (60d, peers) |
+|---|---|---|---|---|---|---|
+| ALL purchases | 9,298 | -19 bp | -16 | +77 | 0 | -1.5 |
+| VALUE >= $100k | 5,169 | -16 | -10 | +101 | +13 | -0.9 |
+| CLUSTER >= 2 insiders / 30 d, >= $100k | 2,691 | -24 | -12 | +195 | +48 | -1.0 |
+| CEO/CFO >= $50k | 1,626 | -92 | -78 | +124 | +9 | -1.5 |
+
+Medians vs. peers are negative everywhere (-35 to -178 bp). **No signal beats
+similar-size stocks after costs.** Nothing passed exploration, so validation (2021-23)
+and test (2023-26) remain untouched. Bug found and fixed during the run: two issuer
+CIKs mapping to one ticker/day multiplied rows across the horizon joins.
