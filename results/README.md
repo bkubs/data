@@ -295,3 +295,14 @@ ticker, 5-minute hold.
 
 **Status: first setup in this project to pass a clean out-of-sample test.** No
 untouched historical data remains; the next step is paper trading.
+
+### Daily dollar P&L on the holdout (`holdout_quotes_pnl.md`)
+
+Trade size capped at the displayed top-of-book depth (median $3k for OKLO/IONQ,
+~$12-15k for most names, up to $46k for LLY). k = 1.5, entries before noon, all 17
+tickers: **~$170/day at $5k per trade, ~$320/day at $10k, ~$420/day at $25k**
+(118 trades/day, 77-80% up days, worst day -$420 to -$890). Sizes beyond ~$25k add
+nothing because depth caps the average trade at ~$14k, and the extra size lands in
+the deep, high-priced names that lose. k = 1.0: ~$150-300/day with more variance.
+Backtest Sharpe ratios of 7-16 are typical of microstructure backtests and will not
+survive live trading intact; expect real fills to cut this materially.
