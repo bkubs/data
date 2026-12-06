@@ -352,3 +352,26 @@ Consequences:
 - Other studies were checked for the same issue: their normalizers use prior days only
   (adv20, vol20, 20-day slot baselines). The full-day VWAP in `ml_vwap` was a
   deliberate leakage demo.
+
+## Post-earnings drift (explore 2020-2022): `pead_*_explore.md`, plan `pead_plan.md`
+
+Data: grouped daily bars 2019-06 .. 2026-12 (`mdata/daily_long.py`, split-adjusted,
+23.5k tickers incl. delisted), earnings dates from 8-K Item 2.02 (116.6k releases,
+2020-2026, ~16-17k/yr), quarterly EPS from Massive income statements (179k rows;
+latest restated values, a mild lookahead caveat). Universe: common/ADR, >= $5,
+ADV >= $5M. Entry at the close 2 days after the release, returns vs. SPY,
+decile cutoffs from the prior 12 months, costs 10-40 bp round trip by liquidity.
+Long-short = top minus bottom decile, t on monthly averages (33 months).
+
+| signal | h (days) | long-short gross | net | t |
+|---|---|---|---|---|
+| price reaction (EAR, d-2 .. d+1 vs SPY, vol-scaled) | 5 / 10 / 20 / 40 | +8 / -45 / -40 / +21 bp | -41 / -95 / -89 / -28 | 0.1 / -0.6 / -0.6 / 0.1 |
+| EPS surprise (SUE, seasonal random walk) | 5 / 10 / 20 / 40 | +12 / +71 / +81 / +58 | -33 / +26 / +36 / +13 | 0.3 / 0.9 / 0.8 / 0.4 |
+| SUE, only when price reaction agrees | 5 / 10 / 20 / 40 | +4 / +31 / +69 / +161 | -41 / -15 / +24 / +115 | 0.1 / 0.4 / 0.6 / 1.1 |
+
+- Price-reaction drift: none. Both extreme deciles lag the middle ones.
+- EPS-surprise drift: right sign (top SUE decile +134 bp over 20 days vs. SPY), but
+  with 12 combinations tried, a best t of 1.1 is what chance produces. Consistent with
+  the literature finding PEAD has largely disappeared in liquid US stocks.
+- Per the plan, nothing passed exploration, so the validation and test periods were
+  NOT used; they remain clean for a future PEAD-type idea.

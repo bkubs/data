@@ -16,3 +16,6 @@
 {"ts": "2026-12-06T19:12:18", "study": "quotes", "tickers": ["MPWR", "TSLA", "AMZN", "MSFT", "GOOGL", "AAPL", "META", "AVGO", "NFLX", "LLY", "APP", "INTC", "GEV", "CRWV", "OKLO", "IONQ", "QBTS"], "days": 80, "grid": "10s", "horizons": [60, 300], "features": ["imb", "ofi_10", "ofi_60", "tsv_10", "tsv_60", "ntr_60", "lt_pos", "r_mid_60", "r_mid_300", "spr_rel", "spread_bp"]}
 {"ts": "2026-12-06T19:43:04", "study": "quotes", "tickers": ["MPWR", "TSLA", "AMZN", "MSFT", "GOOGL", "AAPL", "META", "AVGO", "NFLX", "LLY", "APP", "INTC", "GEV", "CRWV", "OKLO", "IONQ", "QBTS"], "days": 80, "grid": "10s", "horizons": [60, 300], "features": ["imb", "ofi_10", "ofi_60", "tsv_10", "tsv_60", "ntr_60", "lt_pos", "r_mid_60", "r_mid_300", "spr_rel", "spread_bp"]}
 {"ts": "2026-12-06T20:12:39", "study": "quotes_holdout", "ks": [1.0, 1.5], "period": ["2026-09-01", "2026-12-04"], "run": "once"}
+{"ts": "2026-12-06T23:04:53", "study": "pead", "period": "explore", "horizons": [5, 10, 20, 40], "splits": ["decile", "size", "year"]}
+{"ts": "2026-12-06T23:06:00", "study": "pead", "period": "explore", "signal": "sue", "horizons": [5, 10, 20, 40], "splits": ["decile", "size", "year"]}
+{"ts": "2026-12-06T23:06:13", "study": "pead", "period": "explore", "signal": "combo", "horizons": [5, 10, 20, 40], "splits": ["decile", "size", "year"]}
