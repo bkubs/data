@@ -5,3 +5,5 @@
 {"ts": "2026-12-06T16:55:54", "study": "orb", "period": "explore", "windows": [5, 15, 30], "entry": "breakout bar close", "last_entry": "15:00", "horizons": [15, 30, 60, "close"], "market_adj": "SPY", "splits": ["side", "or_relvol", "gap_align", "price_tier", "entry_time", "or_width"]}
 {"ts": "2026-12-06T16:59:21", "study": "vwap", "period": "explore", "checkpoints": [600, 660, 720, 780, 840, 900], "horizons": [30, 60, "close"], "market_adj": "SPY", "splits": ["dev_bucket", "time x dev", "time x hold"]}
 {"ts": "2026-12-06T17:02:02", "study": "spike_mom", "period": "explore", "spike_threshold": 5, "splits": ["side x rv", "side x move", "side x gap", "overnight/intraday tiers", "momentum quintiles"]}
+{"ts": "2026-12-06T17:03:11", "study": "candidates", "period": "explore", "setups": ["A_lowvol_gapup_fade", "B_big_gapdown_cont"]}
+{"ts": "2026-12-06T17:03:35", "study": "candidates", "period": "validate", "setups": ["A_lowvol_gapup_fade", "B_big_gapdown_cont"]}

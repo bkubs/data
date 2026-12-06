@@ -93,3 +93,29 @@ by the close** (gap-up fade, failed upside breakouts, up volume-spike fade, far 
 VWAP). The other robust effect is **continuation of large gap-downs**. Breakout
 follow-through, VWAP-hold trends and intraday momentum show nothing. Two setups go
 to validation; see `validation_plan.md`.
+
+## Validation (2026-03-02 .. 2026-08-31): `candidates_explore.md`, `candidates_validate.md`
+
+Frozen setups from `validation_plan.md`, short 09:31 -> close, equal weight, raw P&L.
+
+| | A explore | A validate | B explore | B validate |
+|---|---|---|---|---|
+| trades | 5,370 | 2,729 | 2,706 | 1,237 |
+| mean / median per trade (bp) | +155 / +171 | +45 / +78 | +129 / +90 | -57 / -54 |
+| net of costs (bp) | +124 | +20 | +95 | -91 |
+| hit rate | 65% | 58% | 54% | 47% |
+| t (daily, net) | 1.39 | 0.37 | 2.49 | -0.74 |
+| worst trade / worst day | -131% / -34% | -89% / -18% | -289% / -32% | -216% / -18% |
+| vs. SPY (diagnostic) | | +51 bp, 5 of 6 months > 0 | | -50 bp, 4 of 6 months < 0 |
+
+**Both fail the pre-registered criteria.**
+- **B (big gap-down continuation) is rejected**: it reversed sign out of sample.
+- **A (low-volume gap-up fade) is weaker, not gone**: still positive in 5 of 6 months
+  and +51 bp vs. SPY, but about a third of its exploration size and far from
+  significant once the squeeze tail is counted. Even in exploration its daily
+  t-stat was only 1.4 because of squeeze days (worst trade -131%). As frozen, it is
+  not a strategy. Any fix (stops, size caps, borrow filters) is a NEW variant and
+  needs fresh out-of-sample data.
+- Market moves don't explain it: SPY rose ~12-14% in both periods and moved ~+6 bp
+  on average over the trade windows.
+- The holdout (2026-09-01 .. 2026-12-04) remains untouched.
