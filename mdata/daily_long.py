@@ -5,9 +5,11 @@ Output: data/clean/daily_long.parquet, one row per ticker per trading day:
   split_factor, close_adj      (same split logic and validation as build_daily)
   ret                          close-to-close adjusted return vs the PREVIOUS trading
                                day (null if the ticker didn't trade that day)
+  div, ret_tr                  cash dividend going ex that day (raw $) and total return
+                               (price + dividend), split-adjusted
   adv20, vol60                 prior-day-only 20d mean dollar volume, 60d std of ret
   type, name, primary_exchange (point-in-time ticker reference)
-Dividends are NOT adjusted (closes are split-adjusted only).
+close_adj is split-adjusted only; use ret_tr for total returns.
 
 Usage: python -m mdata.daily_long [--start 2019-06-03]
 """
@@ -50,6 +52,15 @@ def main() -> None:
     g = g.with_columns(
         ret=pl.when(pl.col("day_idx").diff().over("ticker") == 1)
         .then(pl.col("close_adj") / pl.col("close_adj").shift(1).over("ticker") - 1))
+    # Total return: add USD cash dividends on the ex-date (split-adjusted like prices).
+    dv = pl.read_parquet(C.REF_DIR / "dividends.parquet").filter(
+        pl.col("currency").fill_null("USD") == "USD", pl.col("cash_amount") > 0
+    ).group_by("ticker", pl.col("ex_dividend_date").alias("date")).agg(pl.col("cash_amount").sum().alias("div"))
+    g = g.join(dv, on=["ticker", "date"], how="left").with_columns(pl.col("div").fill_null(0.0))
+    g = g.with_columns(
+        ret_tr=pl.when(pl.col("day_idx").diff().over("ticker") == 1)
+        .then((pl.col("close_adj") + pl.col("div") * pl.col("split_factor"))
+              / pl.col("close_adj").shift(1).over("ticker") - 1))
     g = g.with_columns(
         adv20=pl.col("dv").rolling_mean(20, min_samples=10).shift(1).over("ticker"),
         vol60=pl.col("ret").rolling_std(60, min_samples=30).shift(1).over("ticker"),
