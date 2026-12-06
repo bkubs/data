@@ -244,3 +244,8 @@ of cash runway, no reverse split, no 2x spike, >= $0.35) was the only one positi
 (+6.3% CAGR, -39% drawdown vs. XBI +7.1%). But Massive's financial statements cover 92% of surviving issuers
 and only 35% of later-delisted ones, so that result is survivorship-biased. The bias-free price-only
 part lost 13% a year. Greedy and regression-selected filters overfit (strong in training, negative in holdout).
+With survivorship-free SEC EDGAR fundamentals the same filter lost 7.5% a year in the holdout.
+Follow-up `microcap_short.md` (`python -m mdata.microcap.short`): shorting the same names also loses.
+Most names fall, but 17% trade at 3x entry within a year, and the worst moves are real squeezes (QMMM 394x).
+A +100% buy-stop with 2% per name and a 30% borrow fee gave -11.8% a year over 2012-25 (88% drawdown).
+With no stop, 1 in 10 portfolios was wiped out. Puts cap the loss but are rarely listed and lost 40% on average.
