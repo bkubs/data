@@ -1,0 +1,4 @@
+{"ts": "2026-12-06T16:47:12", "study": "gap", "period": "explore", "min_gap": 0.02, "entry": "09:31", "horizons": [5, 15, 30, 60], "n_cells": 4}
+{"ts": "2026-12-06T16:48:19", "study": "gap", "period": "explore", "min_gap": 0.02, "entry": "09:31", "horizons": [5, 15, 30, 60, "close"], "market_adj": "SPY", "splits": ["gap", "gap x price", "gap x liq", "gap x relvol"]}
+{"ts": "2026-12-06T16:48:41", "study": "gap", "period": "explore", "min_gap": 0.02, "entry": "09:31", "horizons": [5, 15, 30, 60, "close"], "market_adj": "SPY", "splits": ["gap", "gap x price", "gap x liq", "gap x relvol"]}
+{"ts": "2026-12-06T16:49:20", "study": "gap", "period": "explore", "min_gap": 0.02, "entry": "09:31", "horizons": [5, 15, 30, 60, "close"], "market_adj": "SPY", "splits": ["gap", "gap x price", "gap x liq", "gap x relvol"]}

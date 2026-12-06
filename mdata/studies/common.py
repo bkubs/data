@@ -30,24 +30,40 @@ def confirm_holdout() -> None:
                          "frozen strategy test.")
 
 
-def summarize(r: pl.DataFrame, keys: list[str], cols: list[str], cost_col: str) -> pl.DataFrame:
-    """Per group: n events, n days, mean bp (gross), t-stat on daily means, hit rate,
-    and net-of-cost mean for each return column."""
-    aggs = [pl.len().alias("n"), pl.col("date").n_unique().alias("days")]
-    out = r.group_by(keys).agg(aggs)
-    for c in cols:
-        daily = (r.filter(pl.col(c).is_not_null())
-                 .group_by(keys + ["date"]).agg(pl.col(c).mean().alias("m"),
-                                               (pl.col(c) - pl.col(cost_col)).mean().alias("mn"),
-                                               (pl.col(c) > 0).mean().alias("h")))
-        s = daily.group_by(keys).agg(
-            (pl.col("m").mean() * 1e4).round(1).alias(f"{c}"),
-            (pl.col("m").mean() / (pl.col("m").std() / pl.len().sqrt())).round(2).alias(f"t_{c}"),
-            (pl.col("mn").mean() * 1e4).round(1).alias(f"net_{c}"),
-        )
-        out = out.join(s, on=keys, how="left")
-    hit = r.group_by(keys).agg((pl.col(cols[-1]) > 0).mean().round(3).alias(f"hit_{cols[-1]}"))
-    return out.join(hit, on=keys, how="left").sort(keys)
+def _t(daily_mean: pl.Expr) -> pl.Expr:
+    return daily_mean.mean() / (daily_mean.std() / daily_mean.count().sqrt())
+
+
+def stats(r: pl.DataFrame, keys: list[str], col: str, cost_col: str, mid) -> pl.DataFrame:
+    """One row per group for return column `col` (fractions; reported in bp):
+      n, days        events and distinct days
+      raw            plain mean
+      mean           mean after clipping the column at its 1st/99th percentile
+                     (whole sample) so a few huge movers can't drive the result
+      t              t-stat of the clipped mean, computed on DAILY averages
+      median, hit    median and share > 0
+      net            |clipped mean| minus average round-trip cost, i.e. trading in the
+                     direction of the effect (fade if mean < 0, follow if > 0)
+      t_h1, t_h2     the t-stat separately in each half of the period (stability)
+    """
+    lo, hi = r[col].quantile(0.01), r[col].quantile(0.99)
+    x = r.filter(pl.col(col).is_not_null()).with_columns(w=pl.col(col).clip(lo, hi))
+    daily = x.group_by(keys + ["date"]).agg(pl.col("w").mean().alias("m"))
+    out = x.group_by(keys).agg(
+        pl.len().alias("n"), pl.col("date").n_unique().alias("days"),
+        (pl.col(col).mean() * 1e4).round(1).alias("raw"),
+        (pl.col("w").mean() * 1e4).round(1).alias("mean"),
+        (pl.col(col).median() * 1e4).round(1).alias("median"),
+        # net: trade in whichever direction the clipped mean points, minus costs
+        ((pl.col("w").mean().abs() - pl.col(cost_col).mean()) * 1e4).round(1).alias("net"),
+        (pl.col(col) > 0).mean().round(3).alias("hit"))
+    t_all = daily.group_by(keys).agg(_t(pl.col("m")).round(2).alias("t"))
+    t_h = daily.group_by(keys).agg(
+        _t(pl.col("m").filter(pl.col("date") < mid)).round(2).alias("t_h1"),
+        _t(pl.col("m").filter(pl.col("date") >= mid)).round(2).alias("t_h2"))
+    return out.join(t_all, on=keys).join(t_h, on=keys).select(
+        *keys, "n", "days", "raw", "mean", "t", "median", "hit", "net", "t_h1", "t_h2"
+    ).sort(keys)
 
 
 def to_markdown(df: pl.DataFrame) -> str:

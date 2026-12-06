@@ -4,8 +4,8 @@ Checks:
   1. Calendar: weekdays missing from the data (holidays expected), early-close days.
   2. Cleaning log: dropped / duplicate / spike rows per day, outlier days.
   3. Coverage: tickers per day and universe size over time (look for drops).
-  4. Possible missed splits: universe names with |close-to-open gap| > 45%
-     and a raw price ratio near a common split ratio.
+  4. Split adjustment: liquid names with |gap| > 45% and a split-like price ratio
+     are cross-checked against Massive's split-adjusted daily bars (REST).
   5. Optional --rest-check DATE: compare our RTH close/volume with Massive's
      grouped daily bars (unadjusted) for that date.
 
@@ -60,17 +60,41 @@ def main() -> None:
         (pl.col("type").is_null().sum() / pl.len()).round(4).alias("share_no_ref"),
     ).sort("month"))
 
-    print("\n== 4. Possible missed splits (|gap| > 45% near a split ratio, no split on file)")
+    print("\n== 4. Split adjustment check")
+    rej = C.CLEAN_DIR / "rejected_splits.parquet"
+    if rej.exists():
+        print(f"   split records rejected as contradicted by raw prices: {pl.read_parquet(rej).height}")
     raw_ratio = pl.col("prev_close_raw_today") / pl.col("open")
     big = d.filter(pl.col("gap").abs() > 0.45, pl.col("adv20") > 1e6).with_columns(
         r=pl.max_horizontal(raw_ratio, 1 / raw_ratio))
-    big = big.with_columns(near_ratio=pl.any_horizontal(
-        [(pl.col("r") / k - 1).abs() < 0.08 for k in COMMON_RATIOS]))
-    sus = big.filter("near_ratio").select("date", "ticker", "type", "prev_close_adj", "open_adj",
-                                          "gap", "r")
-    print(f"   {big.height} big gaps, {sus.height} look like unadjusted splits")
+    sus = big.filter(pl.any_horizontal([(pl.col("r") / k - 1).abs() < 0.08 for k in COMMON_RATIOS]))
+    print(f"   {big.height} gaps > 45% (liquid names); {sus.height} have a split-like price ratio")
     if sus.height:
-        print(sus.sort("date").head(40))
+        # Cross-check each against Massive's own split-adjusted daily bars.
+        import concurrent.futures as cf
+        from .rest import MassiveREST
+        api = MassiveREST()
+
+        def chk(row):
+            try:
+                res = api.get(f"/v2/aggs/ticker/{row['ticker']}/range/1/day/{row['prev_date']}/{row['date']}",
+                              {"adjusted": "true"}).get("results") or []
+            except Exception:  # noqa: BLE001
+                return None
+            if len(res) < 2:
+                return None
+            return {"date": row["date"], "ticker": row["ticker"], "our_gap": row["gap"],
+                    "massive_gap": res[-1]["o"] / res[0]["c"] - 1}
+
+        with cf.ThreadPoolExecutor(16) as ex:
+            out = [x for x in ex.map(chk, sus.iter_rows(named=True)) if x]
+        o = pl.DataFrame(out).with_columns(
+            agree=((1 + pl.col("our_gap")) / (1 + pl.col("massive_gap")) - 1).abs() < 0.10)
+        bad = o.filter(~pl.col("agree"))
+        print(f"   checked {o.height} against Massive adjusted bars: {o['agree'].sum()} agree "
+              f"(real moves); {bad.height} disagree:")
+        if bad.height:
+            print(bad.sort("date"))
 
     if a.rest_check:
         from .rest import MassiveREST

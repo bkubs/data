@@ -27,6 +27,7 @@ Usage: python -m mdata.build_daily [--min-price 2] [--min-adv 2e6]
 from __future__ import annotations
 
 import argparse
+import math
 import warnings
 
 import polars as pl
@@ -45,13 +46,49 @@ def load_parts() -> pl.DataFrame:
     return pl.concat([pl.read_parquet(f) for f in files], how="diagonal_relaxed")
 
 
+def validate_splits(sp: pl.DataFrame, daily: pl.DataFrame) -> pl.DataFrame:
+    """Drop split records that the raw prices contradict.
+
+    Massive's split list has occasional bad entries (e.g. NEXN 2025-02-18 "1-for-2
+    reverse split" with no price jump), and applying one fabricates a huge fake gap.
+    For each split we compare the raw jump (first open on/after the execution date
+    vs. the previous trading day's close) with the split ratio: keep the split if the
+    jump is closer, in log terms, to the ratio than to 1 (no split). Splits with no
+    trading on both sides within 5 days, or a ratio under 1.5x either way (small
+    stock dividends, where normal price moves swamp the effect), are kept.
+    Rejected splits are written to clean/rejected_splits.parquet for review."""
+    rows = (daily.select("ticker", "date", "open", "close").sort("ticker", "date")
+                 .with_columns(prev_close=pl.col("close").shift(1).over("ticker"),
+                               prev_date=pl.col("date").shift(1).over("ticker"))
+                 .sort("date"))
+    j = sp.sort("execution_date").join_asof(
+        rows.select("ticker", "date", "open", "prev_close", "prev_date"),
+        left_on="execution_date", right_on="date", by="ticker", strategy="forward")
+    # ratio = from/to converts old prices to the new basis, so the raw price is
+    # expected to jump by `ratio` (e.g. 1-for-10 reverse split: ratio 10, price x10).
+    lj = (pl.col("open") / pl.col("prev_close")).log()
+    le = pl.col("ratio").log()
+    evidence = ((le.abs() >= math.log(1.5))  # small stock dividends: price noise dominates
+                & pl.col("open").is_not_null() & pl.col("prev_close").is_not_null()
+                & ((pl.col("date") - pl.col("execution_date")).dt.total_days() <= 5)
+                & ((pl.col("execution_date") - pl.col("prev_date")).dt.total_days() <= 5))
+    j = j.with_columns(raw_jump=pl.col("open") / pl.col("prev_close"),
+                       reject=(evidence & ((lj - le).abs() >= lj.abs())).fill_null(False))
+    rej = j.filter("reject")
+    rej.select("ticker", "execution_date", "ratio", "prev_close", "open", "raw_jump") \
+       .write_parquet(C.CLEAN_DIR / "rejected_splits.parquet")
+    print(f"splits in range: {j.height:,}; rejected as contradicted by raw prices: {rej.height}")
+    return j.filter(~pl.col("reject")).select("ticker", "execution_date", "ratio")
+
+
 def split_factors(daily: pl.DataFrame, end) -> pl.DataFrame:
     """Per (ticker, date): product of split ratios (from/to) with execution_date > date."""
     sp = pl.read_parquet(C.REF_DIR / "splits.parquet").filter(
         (pl.col("execution_date") <= end) & (pl.col("split_to") > 0) & (pl.col("split_from") > 0))
-    sp = (sp.group_by("ticker", "execution_date")
-            .agg((pl.col("split_from") / pl.col("split_to")).product().alias("ratio"))
-            .sort("ticker", pl.col("execution_date"), descending=[False, True])
+    sp = sp.group_by("ticker", "execution_date").agg(
+        (pl.col("split_from") / pl.col("split_to")).product().alias("ratio"))
+    sp = validate_splits(sp, daily)
+    sp = (sp.sort("ticker", pl.col("execution_date"), descending=[False, True])
             .with_columns(cum=pl.col("ratio").cum_prod().over("ticker"))
             # a row dated D needs the first split with execution_date > D
             .with_columns(key=pl.col("execution_date") - pl.duration(days=1))
