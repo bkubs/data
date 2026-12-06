@@ -346,8 +346,9 @@ Consequences:
   INVALID (marked at the top of each file); the frozen model is renamed `_INVALID_lookahead`.
 - The holdout has been looked at, so it is no longer a clean test for anything.
   Future candidates must be validated by paper trading / new data after 2026-12-04.
-- The single-feature quote results were not affected by the leak (they don't use the
-  normalized features), and none of them beat the spread either.
+- The single-feature quote results are essentially unaffected (imbalance, signed
+  trades and last-trade position use no normalizer; OFI's whole-day depth scaling
+  carries no direction), and none of them beat the spread either.
 - Other studies were checked for the same issue: their normalizers use prior days only
   (adv20, vol20, 20-day slot baselines). The full-day VWAP in `ml_vwap` was a
   deliberate leakage demo.
