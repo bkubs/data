@@ -43,3 +43,22 @@ Read-through:
 Candidate setups to freeze for validation (not yet run on validate data):
 1. Short gap-ups >= 4% with pre-market relative volume < 1x, 09:31 -> close.
 2. Short gap-downs <= -10% (continuation), 09:31 -> close.
+
+## 2. Opening-range breakout (explore): `orb_explore.md`
+
+First 1m close outside the 5/15/30-minute opening range (before 15:00), entry at that
+bar's close, exits +15/30/60 min and close, vs. SPY. 2.75M events.
+
+- **No follow-through anywhere.** On average breakouts *fail*: -4 to -12 bp (t -3 to
+  -12, both halves), similar for long and short breakouts. That's smaller than costs,
+  and a few bp of it is bid-ask bounce (the breakout bar's close tends to print at
+  the ask/bid), so plain ORB, either way, is not tradable here.
+- The bigger failures are **upside breakouts in already-hot names**: OR volume >= 10x
+  its normal pace (-37 bp to close, t -5.5), breaking out in the direction of a gap
+  up (-36 bp, t -5.4), range >= 3% wide (-32 bp, t -6.7), under $5 (-24 bp). All
+  consistent across halves, but net of costs only ~0-16 bp, and largely the **same
+  phenomenon as the gap-up fade** (gap-up names making new highs, then fading).
+- Downside breakouts: no sizeable effect in any cut.
+
+Takeaway: no new independent edge; reinforces "strength early in the day in
+gappy/hot names tends to reverse by the close."
