@@ -361,13 +361,13 @@ minutes from cached data. Massive's limitations, and what to use instead:
 
 | Gap | Effect here | Alternative |
 |---|---|---|
-| **No point-in-time free float.** The float endpoint returns the latest value only | Shares outstanding used as an upper-bound proxy | Bloomberg/FactSet float history; SEC 10-K/10-Q cover-page share counts minus insiders (EDGAR XBRL `dei:EntityCommonStockSharesOutstanding`, free; **blocked by this environment's network**) |
+| **No point-in-time free float.** The float endpoint returns the latest value only | Shares outstanding used as an upper-bound proxy | Bloomberg/FactSet float history; SEC 10-K/10-Q cover-page share counts minus insiders (EDGAR XBRL `dei:EntityCommonStockSharesOutstanding`, free; now downloaded by `mdata.microcap.edgar`) |
 | Shares outstanding missing for ~60% of 2012-2015 ticker-months | Universes C-F are effectively 2016-2026 (~10 years); G and A cover the full 2012-2026 | CRSP monthly shares (WRDS), Sharadar SF1 |
 | **No OTC prices after delisting; no delisting reason or recovery value** | Delisting value is an assumption (sensitivity above) | CRSP delisting returns (`DLRET`); OTC Markets data |
 | Split records: ~5% misdated or phantom; ~350 reverse splits/relistings missing | Audited and repaired (section 1) | Norgate Data or CRSP for adjustment factors |
 | No explicit ticker-change history in bulk; recycled symbols | Linked by CIK, broken at 30-day gaps | CRSP PERMNO, Norgate, Sharadar |
 | SIC missing for ~15% of candidates | Filled within an issue; the rest are unclassified | EDGAR company submissions (SIC by CIK) |
-| Fundamentals | `/stocks/financials/v1/balance-sheets` (with `filing_date`, usable point-in-time) exists but **the cash-runway filter was not tested here** | Same endpoint (next step), or EDGAR XBRL frames |
+| Fundamentals | `/stocks/financials/v1/balance-sheets` (with `filing_date`, usable point-in-time) exists, but covers 92% of survivors and only 35% of later-delisted issuers (survivorship-biased) | SEC EDGAR XBRL company facts (80% vs 86% coverage); runway/NCAV filter tested in `results/microcap_filters.md` |
 
 A budget-friendly upgrade with clean, survivorship-free daily data and
 delisted stocks is Norgate Data or Sharadar. The gold standard is CRSP
@@ -452,7 +452,9 @@ version.
   understates losses (see Shumway & Warther), and the 2% fill buffer may be
   generous on halted spikes.
 - **Things that would make results better:**
-  - a cash-runway filter (untested);
+  - a cash-runway filter. Tested in `results/microcap_filters.md`: with
+    survivorship-free EDGAR data it shows no edge in train or validation,
+    and its holdout portfolio returns -7.5%/yr;
   - limit entries below the open (untested);
   - smaller costs if you trade larger tickets. Commissions are 0.3-1% of a
     $130 ticket, but spreads don't shrink with size.

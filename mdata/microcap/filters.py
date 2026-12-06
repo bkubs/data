@@ -277,7 +277,13 @@ def bias_section(d, per) -> str:
         rese = pl.DataFrame([P.stats(P.run(sse, RULE, capital=13_000, max_pos=25, seed=sd, start="2021-12-01",
                                            end="2025-10-31", sims=simulate(sse, RULE))) for sd in range(20)])
         edgar_line = (f"\n\nEDGAR-based H holdout portfolio: CAGR {rese['CAGR %'].median()}%, "
-                      f"MaxDD {rese['MaxDD %'].median()}%, Sharpe {rese['Sharpe'].median()}.")
+                      f"MaxDD {rese['MaxDD %'].median()}%, Sharpe {round(rese['Sharpe'].median(), 2)}, "
+                      f"invested {rese['avg invested %'].median()}%."
+                      "\n\n**Reading (2026-12 run):** EDGAR covers later-delisted and surviving issuers about equally, so "
+                      "this version of H is not selected on survival. H then has no edge in TRAIN (excess about -2%), "
+                      "none in VALIDATE (about +1%), and a large excess only in HOLDOUT. Even there, the $13k portfolio loses "
+                      "money: a few very large winners lift the mean per position, while most positions lose. The +6.3%/yr "
+                      "for Massive-based H came mostly from survivorship bias. No tested filter is a deployable edge.")
     else:
         edgar_line = "\n\n(SEC EDGAR facts not downloaded: run `python -m mdata.microcap.edgar` to add the survivorship-free version of H.)"
     # within Massive-covered issuers only
@@ -301,7 +307,7 @@ def bias_section(d, per) -> str:
             + "\n\nWithin Massive-covered issuers only (excess is vs. covered S0; absolute levels still inflated):\n\n"
             + md(pl.DataFrame(rows2))
             + f"\n\nBias-free holdout portfolio, H price-only part ($13k, 25 slots, 20 seeds): CAGR {res['CAGR %'].median()}%, "
-            f"MaxDD {res['MaxDD %'].median()}%, Sharpe {res['Sharpe'].median()}, invested {res['avg invested %'].median()}%." + edgar_line + "\n")
+            f"MaxDD {res['MaxDD %'].median()}%, Sharpe {round(res['Sharpe'].median(), 2)}, invested {res['avg invested %'].median()}%." + edgar_line + "\n")
 
 
 def main() -> None:
