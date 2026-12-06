@@ -245,7 +245,14 @@ of cash runway, no reverse split, no 2x spike, >= $0.35) was the only one positi
 and only 35% of later-delisted ones, so that result is survivorship-biased. The bias-free price-only
 part lost 13% a year. Greedy and regression-selected filters overfit (strong in training, negative in holdout).
 With survivorship-free SEC EDGAR fundamentals the same filter lost 7.5% a year in the holdout.
-Follow-up `microcap_short.md` (`python -m mdata.microcap.short`): shorting the same names also loses.
-Most names fall, but 17% trade at 3x entry within a year, and the worst moves are real squeezes (QMMM 394x).
-A +100% buy-stop with 2% per name and a 30% borrow fee gave -11.8% a year over 2012-25 (88% drawdown).
-With no stop, 1 in 10 portfolios was wiped out. Puts cap the loss but are rarely listed and lost 40% on average.
+Follow-up `microcap_short.md` (`python -m mdata.microcap.short`): shorting the same names also loses over 2012-25.
+Most names fall, but about 17% trade at 3x entry within a year, and the worst moves are real squeezes (QMMM 394x).
+The main setup (+100% buy-stop, 2% per name, 30% borrow fee) gave -11.6% a year over 2012-25 (87% drawdown) and +2.1% in 2022-25.
+Puts cap the loss, but they are rarely listed and lost 40% on average.
+Follow-up `microcap_special.md` (`python -m mdata.microcap.special`) tests net-cash stocks and share offerings.
+The pre-registered net-cash screen fails: -13.9% a year in 2022-25.
+The strictest screen (net cash after a year of burn >= market value) is positive in every period: +6.4% a year over 2012-25 and +11.2% in 2022-25.
+That screen was one of four tested, its gains are concentrated in 2022 and 2025, and only about 4 names a month qualify now.
+Offerings: prices keep drifting down afterwards, but shorting that drift doesn't pay after costs.
+`mdata/microcap/split_audit.py` catches 1:2-1:10 reverse splits missing from the split feed (they showed up as fake 20x gains).
+The earlier long-side reports predate this audit, so their already-negative results are, if anything, slightly optimistic.
