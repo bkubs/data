@@ -268,3 +268,30 @@ Caveats: the before-noon cutoff and thresholds were chosen after seeing validati
 35 validation days, one market regime; per-trade size limited to top-of-book depth
 (capacity small); shorting assumed available; the model was trained on only 45 days.
 **Next: one frozen test on the untouched holdout** (`holdout_plan_quotes.md`).
+
+## HOLDOUT RESULT: quote model (2026-09-01 .. 2026-12-04, run once): `holdout_quotes.md`
+
+Frozen per `holdout_plan_quotes.md`: model trained on explore days only, 17 tickers,
+66 days (51 earnings-window ticker-days skipped), entries 09:35-12:00, market orders
+1 s after the signal paying the NBBO both ways, 0.3c/share per side, one position per
+ticker, 5-minute hold.
+
+| | trades / ticker / day | net / trade | daily t | positive days | verdict |
+|---|---|---|---|---|---|
+| k = 1.0 spread | 13.0 | **+1.27 bp** | 3.48 | 70% | PASS |
+| k = 1.5 spread | 6.9 | **+3.01 bp** | 5.80 | 76% | PASS |
+| (validate, for reference: k=1.0 / 1.5) | 13.2 / 7.5 | +3.09 / +5.68 | 7.4 / 10.0 | 86% / 97% | |
+
+- About half the validation edge, as expected after choosing the rule on validation.
+- Every holdout month positive (k=1.5: +2.1, +3.5, +3.7, +2.6 bp); longs and shorts
+  both positive; 09:xx +5.5, 10:xx +3.2, 11:xx ~0 (k=1.5).
+- Same ticker pattern as validation: volatile, lower-priced names make money (CRWV
+  +6.3, INTC +6.0, NFLX +5.3, QBTS +5.0, GOOGL +4.1 at k=1.5); the high-priced names
+  lose (MPWR -27, APP -19, GEV -8, LLY -7, META -3). Those are exactly the stocks
+  whose round-lot NBBO is much wider than where they really trade (odd lots inside),
+  so the spread-scaled signal and NBBO-crossing execution both work against them.
+  Excluding them would be a new rule chosen after the holdout, so it needs paper-
+  trading confirmation, not a backtest.
+
+**Status: first setup in this project to pass a clean out-of-sample test.** No
+untouched historical data remains; the next step is paper trading.
