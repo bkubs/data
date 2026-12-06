@@ -401,3 +401,37 @@ Medians vs. peers are negative everywhere (-35 to -178 bp). **No signal beats
 similar-size stocks after costs.** Nothing passed exploration, so validation (2021-23)
 and test (2023-26) remain untouched. Bug found and fixed during the run: two issuer
 CIKs mapping to one ticker/day multiplied rows across the horizon joins.
+
+## Trend following on daily bars (plan `trend_plan.md`): `trend_etf_*.md`, `trend_stocks_*.md`
+
+Added first: dividends 2016-2026 (426k) -> total-return column `ret_tr` in `daily_long`
+(SPY 2017-2026: 3.28x price, 3.82x total return); 3-month T-bill yields for cash.
+Signals at close t, trade at close t+1; ETFs 5 bp / stocks 10 bp per side; textbook
+settings, no tuning.
+
+**A. Market timing, equal-weight across 18 ETFs** (SPY QQQ IWM DIA EFA EEM TLT IEF GLD +
+9 sector SPDRs), long or T-bills:
+
+| rule | explore 2017-21: CAGR / Sharpe / maxDD | validate 2022-23: CAGR / Sharpe / maxDD | pass? |
+|---|---|---|---|
+| buy & hold | 13.2% / 0.75 / -29.6% | 1.3% / -0.08 / -19.4% | |
+| close > 200d SMA | 8.5 / 0.82 / -9.7 | -1.2 / -0.78 / -10.3 | explore yes, validate no |
+| 50d > 200d SMA | 6.3 / 0.45 / -25.2 | 1.0 / -0.37 / -7.1 | no |
+| month-end > 10-month SMA | 9.4 / 0.92 / -8.3 | -1.0 / -0.70 / -9.1 | explore yes, validate no |
+| 12-month momentum > 0 | 6.0 / 0.45 / -19.9 | 0.5 / -0.38 / -9.0 | no |
+| Donchian 55/20 | 4.1 / 0.48 / -6.9 | 3.2 / -0.09 / -5.0 | no (Sharpe -0.09 vs -0.08) |
+
+2017-12 .. 2023-12 combined: buy & hold 9.2% / Sharpe 0.50 / maxDD -29.6%; 10-month SMA
+5.9% / 0.50 / -9.1%; 200d SMA 5.2% / 0.42 / -10.3%. SPY alone: 12.1% / 0.57 / -33.7%
+vs. SPY with 200d SMA 8.0% / 0.52 / -21.4%.
+
+Every rule cut drawdowns sharply (to roughly a third) but gave up 3-6 points of annual
+return. Risk-adjusted it is a wash at best: 2018-21 crashes favoured timing; 2022's
+whipsaws, the fast 2023 recovery and 4-5% T-bill yields (the hurdle for "out" days)
+did not. **No rule passed validation**, so the 2024-26 test was not used.
+
+**B. Individual stocks** (universe >= $5, ADV >= $20M):
+- Above the 200d SMA (weekly, ~46-62% of names): explore 11.3% vs. 12.7% universe
+  (t -0.4), validate -3.4% vs. +0.4% (t -0.8). Slightly lower volatility, no excess. Fail.
+- First 52-week high in 60 days, 60-day hold vs. same-liquidity peers: explore +110 bp net
+  (t 1.0), validate +68 bp (t 0.3). Consistently positive, never significant. Fail.

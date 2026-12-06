@@ -21,3 +21,7 @@
 {"ts": "2026-12-06T23:06:13", "study": "pead", "period": "explore", "signal": "combo", "horizons": [5, 10, 20, 40], "splits": ["decile", "size", "year"]}
 {"ts": "2026-12-06T23:24:18", "study": "insider", "period": "explore", "signals": ["ALL", "VALUE", "CLUSTER", "CEO_CFO"], "horizons": [5, 10, 20, 60]}
 {"ts": "2026-12-06T23:25:27", "study": "insider", "period": "explore", "signals": ["ALL", "VALUE", "CLUSTER", "CEO_CFO"], "horizons": [5, 10, 20, 60]}
+{"ts": "2026-12-06T23:55:08", "study": "trend_etf", "period": "explore", "rules": ["SMA200", "X50_200", "M10", "TSMOM12", "DONCH55_20"], "etfs": ["SPY", "QQQ", "IWM", "DIA", "EFA", "EEM", "TLT", "IEF", "GLD", "XLB", "XLE", "XLF", "XLI", "XLK", "XLP", "XLU", "XLV", "XLY"]}
+{"ts": "2026-12-06T23:56:24", "study": "trend_stocks", "period": "explore", "rules": ["ABOVE200", "HIGH52"]}
+{"ts": "2026-12-06T23:56:33", "study": "trend_etf", "period": "validate", "rules": ["SMA200", "X50_200", "M10", "TSMOM12", "DONCH55_20"], "etfs": ["SPY", "QQQ", "IWM", "DIA", "EFA", "EEM", "TLT", "IEF", "GLD", "XLB", "XLE", "XLF", "XLI", "XLK", "XLP", "XLU", "XLV", "XLY"]}
+{"ts": "2026-12-06T23:56:50", "study": "trend_stocks", "period": "validate", "rules": ["ABOVE200", "HIGH52"]}
