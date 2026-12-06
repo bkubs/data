@@ -16,6 +16,8 @@ Features (all known at t)
   spr_rel    spread / ticker-day median spread;  spread_bp
 Targets  dmid_60 / dmid_300: future mid change (bp)
          taker P&L: long = bid(t+h)/ask(t) - 1, short = bid(t)/ask(t+h) - 1 (bp)
+         latency: the same with entry at the NBBO 0.25 / 1 / 5 s after the signal
+         (pnl_delay_025s / _1s / _5s), exit h seconds after entry
 
 Evaluation
   1. Per feature, deciles (per-ticker thresholds from explore): mean future mid move
@@ -53,6 +55,7 @@ QDIR = C.DATA_DIR / "quotes"
 FEATS = ["imb", "ofi_10", "ofi_60", "tsv_10", "tsv_60", "ntr_60", "lt_pos", "r_mid_60",
          "r_mid_300", "spr_rel", "spread_bp"]
 HS = [60, 300]
+DELAYS = [(0.25, "025"), (1, "1"), (5, "5")]  # execution latency scenarios (seconds)
 
 
 def pick_tickers() -> list[str]:
@@ -145,7 +148,10 @@ def ticker_day(t: str, d: date) -> str:
     qc = ["b", "a", "bs", "as_", "mid", "ofi_cum"]
     tc = ["sv_cum", "v_cum", "n_cum", "price", "es_cum"]
     f = grid
-    for off, suf in ((0, ""), (-10, "_m10"), (-60, "_m60"), (-300, "_m300"), (60, "_p60"), (300, "_p300")):
+    offs = [(0, ""), (-10, "_m10"), (-60, "_m60"), (-300, "_m300"), (60, "_p60"), (300, "_p300")]
+    # execution delay: enter at the NBBO `dl` seconds after the signal, exit h seconds later
+    offs += [(dl + h, f"_d{tag}_p{h}") for dl, tag in DELAYS for h in (0,) + tuple(HS)]
+    for off, suf in offs:
         f = f.join(at(q, qc, off, suf), on="ts", how="left")
     for off, suf in ((0, ""), (-10, "_m10"), (-60, "_m60")):
         f = f.join(at(tr, tc, off, suf), on="ts", how="left")
@@ -169,8 +175,14 @@ def ticker_day(t: str, d: date) -> str:
         short_60=(pl.col("b") / pl.col("a_p60") - 1) * 1e4,
         long_300=(pl.col("b_p300") / pl.col("a") - 1) * 1e4,
         short_300=(pl.col("b") / pl.col("a_p300") - 1) * 1e4,
-    ).with_columns(ntr_60=pl.col("ntr_60") / pl.col("ntr_60").mean())
-    keep = ["tl"] + FEATS + ["eff_spread_bp", "dmid_60", "dmid_300", "long_60", "short_60", "long_300", "short_300"]
+    ).with_columns(ntr_60=pl.col("ntr_60") / pl.col("ntr_60").mean(),
+                   *[(pl.col(f"b_d{tag}_p{h}") / pl.col(f"a_d{tag}_p0") - 1).mul(1e4).alias(f"long_{h}_d{tag}")
+                     for _, tag in DELAYS for h in HS],
+                   *[(pl.col(f"b_d{tag}_p0") / pl.col(f"a_d{tag}_p{h}") - 1).mul(1e4).alias(f"short_{h}_d{tag}")
+                     for _, tag in DELAYS for h in HS])
+    keep = ["tl"] + FEATS + ["eff_spread_bp", "dmid_60", "dmid_300", "long_60", "short_60", "long_300",
+                             "short_300"] + [f"{sd}_{h}_d{tag}" for sd in ("long", "short") for _, tag in DELAYS
+                                             for h in HS]
     f.select(keep).with_columns(ticker=pl.lit(t), date=pl.lit(d)).write_parquet(out)
     return "ok"
 
@@ -300,6 +312,10 @@ def main() -> None:
                         "eff_spread_bp": round(sel["eff_spread_bp"].mean(), 2),
                         "taker_pnl_nbbo_bp": round(sel["pnl"].mean(), 2),
                         "pnl_at_eff_spread_bp": round(sel["dm"].mean() - sel["eff_spread_bp"].mean(), 2),
+                        **{f"pnl_delay_{tag}s": round(sel.select(pl.when(pl.col("p") > 0)
+                                                                .then(pl.col(f"long_{h}_d{tag}"))
+                                                                .otherwise(pl.col(f"short_{h}_d{tag}"))).to_series().mean(), 2)
+                           for _, tag in DELAYS},
                         "t_daily": round(daily["pnl"].mean() / daily["pnl"].std() * math.sqrt(daily.height), 2)
                         if daily.height > 2 else None,
                         "tickers": sel["ticker"].n_unique()})
