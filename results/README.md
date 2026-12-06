@@ -256,3 +256,9 @@ That screen was one of four tested, its gains are concentrated in 2022 and 2025,
 Offerings: prices keep drifting down afterwards, but shorting that drift doesn't pay after costs.
 `mdata/microcap/split_audit.py` catches 1:2-1:10 reverse splits missing from the split feed (they showed up as fake 20x gains).
 The earlier long-side reports predate this audit, so their already-negative results are, if anything, slightly optimistic.
+
+**Gap-and-go day trading** (`mdata/microcap/gapgo.py`, `results/microcap_gapgo.md`) is a mechanical test of the low-float momentum style popularized by educators.
+- **Data:** one-minute bars including pre-market, 2017-2026, about 99k candidate stock-days, 5,052 of which pass the 9:30 screen.
+- **Result:** every pre-registered variant loses in every period, even at 0.1% slippage.
+- **Why:** low-float gappers fade after the open on average (median 9:30-11:00 move -6% to -11%).
+- **Grid:** none of 64 data-mined exit and filter variants is positive across all three periods.
