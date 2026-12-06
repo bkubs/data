@@ -239,3 +239,8 @@ vs. XBI +10.6%). Tables in `microcap_tables.md`, CSVs in `microcap/`.
 Follow-up `microcap_loosen.md`: widening to all ~280 listed stocks under $1 adds names but
 not returns (per-position means stay between -6% and +0%, all |t| < 1.3); $10K split equally vs 100 shares
 each differ by <= 2 points per basket. Under $0.35 is clearly worse.
+Follow-up `microcap_filters.md`: one filter written down in advance (biotech, assets > liabilities, >= 4 quarters
+of cash runway, no reverse split, no 2x spike, >= $0.35) was the only one positive in the 2022-25 holdout
+(+6.3% CAGR, -39% drawdown vs. XBI +7.1%). But Massive's financial statements cover 92% of surviving issuers
+and only 35% of later-delisted ones, so that result is survivorship-biased. The bias-free price-only
+part lost 13% a year. Greedy and regression-selected filters overfit (strong in training, negative in holdout).
