@@ -195,6 +195,8 @@ def ic_table(s: pl.DataFrame, col: str) -> dict:
     out = {"feature": col}
     for per in ("explore", "validate"):
         x = s.filter(pl.col("period") == per, pl.col(col).is_not_null(), pl.col(col).is_finite())
+        if x.height == 0:
+            continue
         x = x.with_columns(rf=pl.col(col).rank().over("date", "slot"), ry=pl.col("y").rank().over("date", "slot"),
                            q=(pl.col(col).rank().over("date", "slot") / pl.len().over("date", "slot") * 5).ceil().clip(1, 5))
         ic = x.group_by("date", "slot").agg(pl.corr("rf", "ry").alias("ic")) \
@@ -204,12 +206,11 @@ def ic_table(s: pl.DataFrame, col: str) -> dict:
         bot = qs.filter(pl.col("q") == 1)
         ls = top.join(bot, on=["date", "slot"], suffix="_b").with_columns(
             ls=pl.col("y") - pl.col("y_b"), cost=pl.col("spread") + pl.col("spread_b"))
-        sgn = 1 if ls["ls"].mean() >= 0 else -1
         out |= {f"IC_{per[:3]}": round(ic["ic"].mean(), 4),
                 f"t_{per[:3]}": round(ic["ic"].mean() / ic["ic"].std() * math.sqrt(ic.height), 2),
                 f"q5q1_bp_{per[:3]}": round(ls["ls"].mean() * 1e4, 2),
-                f"net_bp_{per[:3]}": round((abs(ls["ls"].mean()) - ls["cost"].mean()) * 1e4, 2) * 1}
-        if per == "explore":
+                f"net_bp_{per[:3]}": round((abs(ls["ls"].mean() or 0) - (ls["cost"].mean() or 0)) * 1e4, 2)}
+        if per == "explore" and ls.height:
             out["cost_bp"] = round(ls["cost"].mean() * 1e4, 2)
     return out
 
@@ -231,14 +232,16 @@ def main() -> None:
     pl.Config.set_tbl_rows(40)
     pl.Config.set_tbl_cols(20)
     pl.Config.set_tbl_width_chars(250)
-    uni = pl.DataFrame([ic_table(s, f) for f in FEATS if f != "slot"])
+    # spy_r30 and slot are the same for every stock at a checkpoint: model inputs only.
+    uni = pl.DataFrame([ic_table(s, f) for f in FEATS if f not in ("slot", "spy_r30")])
     print("\n== single features: next-30-min return vs SPY\n", uni)
 
     # model
     tr = s.filter(pl.col("period") == "explore").sort("date", "slot")
     te = s.filter(pl.col("period") == "validate")
     # cross-sectionally demeaned target so the model learns relative returns
-    tr = tr.with_columns(yd=pl.col("y") - pl.col("y").mean().over("date", "slot"))
+    # target: cross-sectional rank of the next-30-min return (0..1, centred), robust to outliers
+    tr = tr.with_columns(yd=pl.col("y").rank().over("date", "slot") / pl.len().over("date", "slot") - 0.5)
     X, Y = tr.select(FEATS).to_numpy(), tr["yd"].to_numpy()
     cut = int(len(Y) * 0.8)
     params = dict(objective="regression", learning_rate=0.03, num_leaves=31, min_data_in_leaf=2000,

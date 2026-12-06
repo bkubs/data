@@ -174,3 +174,33 @@ quote data on the current plan).
   queue position and adverse selection. That can't be tested without quote and
   trade data (not on the current plan: /v3/quotes and /v3/trades return
   NOT_AUTHORIZED).
+
+## Bar-based features for the next 30 minutes (500 liquid names): `xs_features.md`
+
+Panel of 2.6M ticker x half-hour rows (10:00 ... 15:30). Target: next-30-minute return
+minus SPY. IC = daily mean cross-sectional rank correlation; q5-q1 = top-minus-bottom
+quintile; cost = Roll-spread round trip on both legs (~9-10 bp).
+
+| Feature | IC explore (t) | IC validate (t) | q5-q1 validate | verdict |
+|---|---|---|---|---|
+| seas_1: same half-hour, previous day (Heston-Korajczyk-Sadka) | +0.008 (3.3) | +0.014 (3.2) | +2.1 bp | real, tiny |
+| seas_20: same half-hour, prior 20 days | +0.006 (2.9) | +0.014 (3.2) | +2.0 bp | real, tiny |
+| rel_r30: 30-min move vs. industry peers (reversal) | -0.014 (-6.4) | -0.015 (-4.9) | -1.4 bp | real, tiny |
+| r30: own 30-min move vs. SPY (reversal) | -0.017 (-5.1) | -0.016 (-3.2) | -1.0 bp | real, tiny |
+| vwap_dev: distance from session VWAP (reversal) | -0.010 (-3.6) | -0.012 (-2.7) | -1.0 bp | real, tiny |
+| bvc_30 / clv_30: order-flow proxies from bars (reversal) | -0.009 (-4.8) / -0.007 (-4.4) | -0.008 (-2.4) / -0.008 (-2.7) | ~-0.7 bp | real, tiny |
+| ind_r30: industry catch-up (lead-lag) | -0.006 (-1.9) | -0.007 (-1.4) | | none (if anything, reverses) |
+| vsurp, rv_ratio, gap, r_open, r_prev_day | ~0 | ~0 | | none |
+
+LightGBM on all features (trained on explore): validate IC 0.017 (t 3.9), but q5-q1
+only 1.3 bp per 30 min, and even its top/bottom 1% of predictions move only +2.1 /
+-0.6 bp vs. ~6 bp round trip per name. Typical |30-min move vs. SPY| is ~24 bp.
+Most important inputs: own 30-min reversal, then intraday seasonality.
+
+**Verdict**: several features are statistically real and stable out of sample
+(seasonality, short-term/industry-relative reversal, VWAP distance, bar order-flow
+proxies), but at a 30-minute holding period they predict ~1-2 bp of a ~24 bp move,
+about a fifth of the cost of trading on them. They are only useful where trading
+cost is already being paid for another reason (execution timing), or if combined
+into a much slower signal. The bar-derived order-flow proxies are weak stand-ins for
+real signed trades and quotes.
