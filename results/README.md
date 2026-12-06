@@ -229,3 +229,42 @@ Gap study (explore) without earnings days: the gap-up fade gets *stronger*
 (4-6%: -70 bp, t -5.7, was -62; >10%: -133 bp, t -6.4), consistent with "gaps
 without news fade". Verdicts unchanged: A positive but not significant out of
 sample, B fails.
+
+## Quote/trade features (NBBO + trades, now on the plan): `quotes.md`
+
+17 stocks (MPWR + 4 per spread tier: mega caps to volatile small caps), 45 explore
++ 35 validate random days (earnings windows and half-days excluded), 10-second
+snapshots 09:35-15:50. Features: bid/ask size imbalance, order-flow imbalance
+(Cont-Kukanov-Stoikov), signed trade volume (Lee-Ready), last-trade position in the
+spread, past mid moves, spread level. Targets: mid 60 s / 300 s ahead.
+
+**Costs, measured for real now.** Quoted NBBO spread vs. effective spread (what trades
+actually pay): MPWR 25.9 vs 8.1 bp. The NBBO only shows round lots, and in high-priced
+stocks much liquidity is odd lots inside it. AAPL 0.96 vs 0.66, QBTS 5.5 vs 4.2.
+
+**Single features don't beat the spread** (best: 10-s signed trade flow, +1.3 bp mid
+move top-vs-bottom decile vs. 3.7 bp effective spread).
+
+**LightGBM, 5-minute horizon** (trained on explore days; P&L on validate days, market
+orders paying the NBBO, with entry delayed 0.25 / 1 / 5 s, exchange fees 0.3c/share
+per side):
+- Overlapping signals, predicted move >= 1 spread: +3.3 bp/trade at the signal quote,
+  +3.2 (0.25 s), +3.15 (1 s), +3.1 (5 s): **not a latency artifact**. After fees +2.3 bp,
+  86% of 35 days positive. 1-minute horizon: no edge.
+- Not momentum or reversal: trading the last 5-min move either way loses (-3.1 / -2.5
+  bp); the model agrees with the last 5-min move only 46% of the time.
+- Concentrated **before noon** (09:35-10:00 +11.7 bp, 10-11 +6.1, after 13:00
+  negative) and in **volatile names** (QBTS, INTC, CRWV, NFLX, GOOGL, IONQ net +2.4 to
+  +5.9; MPWR, GEV, META, LLY, OKLO negative).
+- One position per ticker at a time (`quotes_sim.py`), 1 s delay, fees:
+
+| rule | trades / ticker / day | net / trade | daily t | positive days |
+|---|---|---|---|---|
+| >= 1 spread, all day | 28.8 | +0.7 bp | 2.7 | 77% |
+| >= 1 spread, before 12:00 | 13.2 | +3.1 bp | 7.4 | 86% |
+| >= 1.5 spread, before 12:00 | 7.5 | +5.7 bp | 10.0 | 97% |
+
+Caveats: the before-noon cutoff and thresholds were chosen after seeing validation;
+35 validation days, one market regime; per-trade size limited to top-of-book depth
+(capacity small); shorting assumed available; the model was trained on only 45 days.
+**Next: one frozen test on the untouched holdout** (`holdout_plan_quotes.md`).
