@@ -1,3 +1,5 @@
+> **INVALID: lookahead bug.** These results used whole-day spread/depth/trade-count normalizers (future information). With causal features the edge disappears. See README, "Retraction".
+
 # Daily dollar P&L, frozen quote model, holdout period
 
 Holdout trades (2026-09-01 .. 2026-12-31), entries 09:35-12:00, 1 s delay, NBBO both ways, 0.3c/share/side. Each trade's size = min(size per trade, median displayed touch depth for that ticker). `capital_max` = one max-size position in every ticker at once.

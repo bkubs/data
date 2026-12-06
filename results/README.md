@@ -323,3 +323,31 @@ easy to borrow, ~$12.5k touch depth. Avoid for now: CRWV (negative in validation
 QBTS/IONQ/OKLO (weak or insignificant on holdout, thin depth, borrow risk), and the
 high-priced names (MPWR, APP, GEV, LLY, META), which lose in both periods.
 Picking the best ticker out of 17 overstates what to expect from it.
+
+## RETRACTION: the quote-model edge was a lookahead bug
+
+Asked to explain the buy/sell rule, the model's two largest drivers turned out to be
+`spr_rel` (spread / **whole-day** median spread) and `spread_bp`. For stocks whose
+spread is pinned at one tick (INTC, mega caps), spread in bp ~ 1 cent / price, so the
+whole-day median spread encodes the day's average price, **including the future**.
+The model recovered "where the price will average today" from spread_bp / spr_rel and
+traded toward it. That explains everything that looked convincing: robust to latency
+(the leak does not depend on speed), strongest in the morning (most of the day still
+ahead), best in cheap one-tick-spread names, failing in high-priced names (spreads
+not tick-constrained). `ntr_60` and the OFI depth scaling also used whole-day values.
+
+Fix: trailing 30-minute medians/averages only (`quotes.py`). Quick re-test on stored
+data with a causal spread ratio and `ntr_60` removed: validate rank corr of the
+prediction with the next 5-min mid move falls from 0.072 to **0.009**; net per trade
+at k = 0.5 / 1.0 is **-7.6 / -4.0 bp**; k = 1.5 never triggers. **No edge.**
+
+Consequences:
+- `quotes.md`, `holdout_quotes*.md`, the P&L estimates and the ticker ranking are
+  INVALID (marked at the top of each file); the frozen model is renamed `_INVALID_lookahead`.
+- The holdout has been looked at, so it is no longer a clean test for anything.
+  Future candidates must be validated by paper trading / new data after 2026-12-04.
+- The single-feature quote results were not affected by the leak (they don't use the
+  normalized features), and none of them beat the spread either.
+- Other studies were checked for the same issue: their normalizers use prior days only
+  (adv20, vol20, 20-day slot baselines). The full-day VWAP in `ml_vwap` was a
+  deliberate leakage demo.

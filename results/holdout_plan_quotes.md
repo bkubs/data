@@ -1,3 +1,5 @@
+> **INVALID: lookahead bug.** These results used whole-day spread/depth/trade-count normalizers (future information). With causal features the edge disappears. See README, "Retraction".
+
 # Holdout test plan: quote model (frozen before touching 2026-09-01 .. 2026-12-04)
 
 - Model: `results/models/quotes_model_h300.txt` (LightGBM, trained on the 45 explore

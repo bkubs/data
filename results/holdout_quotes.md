@@ -1,3 +1,5 @@
+> **INVALID: lookahead bug.** These results used whole-day spread/depth/trade-count normalizers (future information). With causal features the edge disappears. See README, "Retraction".
+
 # Holdout result: quote model (2026-09-01 .. 2026-12-04)
 
 Run 2026-12-06 20:12, once, per `holdout_plan_quotes.md`. 66 days, 17 tickers, 2,410,821 snapshots.

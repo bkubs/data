@@ -16,7 +16,7 @@ from .. import config as C
 from . import common
 from . import quotes as Q
 
-MODEL = common.RESULTS_DIR / "models" / "quotes_model_h300.txt"
+MODEL = common.RESULTS_DIR / "models" / "quotes_model_h300_INVALID_lookahead.txt"  # retrain after the fix
 KS = [1.0, 1.5]
 LAST_ENTRY_HOUR = 12
 HOLD_S = 300
@@ -41,7 +41,8 @@ def simulate(df: pl.DataFrame, k: float) -> pl.DataFrame:
             i = j
         else:
             i += 1
-    t = pl.DataFrame(rows, schema=["key", "tl", "pnl", "side"], orient="row")
+    t = pl.DataFrame(rows, schema={"key": pl.Utf8, "tl": pl.Datetime("us"), "pnl": pl.Float64,
+                                   "side": pl.Utf8}, orient="row")
     return t.with_columns(ticker=pl.col("key").str.split("|").list.get(0),
                           date=pl.col("key").str.split("|").list.get(1).str.to_date())
 

@@ -8,12 +8,13 @@ Grid     every 10 s from 09:35:00 to 15:50:00 ET. State = last NBBO at/before t.
 Features (all known at t)
   imb        (bid size - ask size) / (bid size + ask size)
   ofi_10/60  Cont-Kukanov-Stoikov order-flow imbalance over the last 10/60 s,
-             normalized by the ticker-day median top-of-book depth
+             normalized by the trailing 30-min median top-of-book depth
   tsv_10/60  signed trade volume share (Lee-Ready: price vs. prevailing mid) last 10/60 s
-  ntr_60     trades in the last 60 s (relative to ticker-day mean)
+  ntr_60     trades in the last 60 s (relative to the trailing 30-min average)
   lt_pos     last trade price vs. mid, in half-spreads (-1 = at bid, +1 = at ask)
   r_mid_60/300  past mid return (bp)
-  spr_rel    spread / ticker-day median spread;  spread_bp
+  spr_rel    spread / trailing 30-min median spread;  spread_bp
+NOTE: results produced before this fix (whole-day normalizers) are INVALID: lookahead.
 Targets  dmid_60 / dmid_300: future mid change (bp)
          taker P&L: long = bid(t+h)/ask(t) - 1, short = bid(t)/ask(t+h) - 1 (bp)
          latency: the same with entry at the NBBO 0.25 / 1 / 5 s after the signal
@@ -121,8 +122,14 @@ def ticker_day(t: str, d: date) -> str:
     e = ((pl.col("b") >= bp).cast(pl.Float64) * pl.col("bs") - (pl.col("b") <= bp).cast(pl.Float64) * bsp
          - (pl.col("a") <= ap).cast(pl.Float64) * pl.col("as_") + (pl.col("a") >= ap).cast(pl.Float64) * asp)
     q = q.with_columns(ofi_cum=e.fill_null(0).cum_sum())
-    med_depth = q["depth"].median()
-    med_spread = ((q["a"] - q["b"]) / q["mid"]).median()
+    # CAUSAL normalizers: trailing 30-minute medians of depth and relative spread up to
+    # each quote (an earlier version used whole-day medians, which leaked the day's
+    # future price level through spread_bp / spr_rel and invalidated the results).
+    q = q.with_columns(dt_=pl.from_epoch("ts", time_unit="ns"))
+    q = q.with_columns(
+        med_depth=pl.col("depth").rolling_median_by("dt_", window_size="30m"),
+        med_spread=((pl.col("a") - pl.col("b")) / pl.col("mid")).rolling_median_by("dt_", window_size="30m"),
+    ).drop("dt_")
 
     tr = tr.rename({"sip_timestamp": "ts"}).filter(pl.col("size") > 0).sort("ts")
     tr = tr.join_asof(q.select("ts", "mid", "a", "b"), on="ts", strategy="backward",
@@ -145,7 +152,7 @@ def ticker_day(t: str, d: date) -> str:
         return r.select(pl.col("key").alias("ts_k"), *[pl.col(c).alias(f"{c}{suffix}") for c in cols]) \
             .with_columns((pl.col("ts_k") - int(off_s * 1e9)).alias("ts")).drop("ts_k")
 
-    qc = ["b", "a", "bs", "as_", "mid", "ofi_cum"]
+    qc = ["b", "a", "bs", "as_", "mid", "ofi_cum", "med_depth", "med_spread"]
     tc = ["sv_cum", "v_cum", "n_cum", "price", "es_cum"]
     f = grid
     offs = [(0, ""), (-10, "_m10"), (-60, "_m60"), (-300, "_m300"), (60, "_p60"), (300, "_p300")]
@@ -158,8 +165,8 @@ def ticker_day(t: str, d: date) -> str:
     spread = pl.col("a") - pl.col("b")
     f = f.with_columns(
         imb=(pl.col("bs") - pl.col("as_")) / (pl.col("bs") + pl.col("as_")),
-        ofi_10=(pl.col("ofi_cum") - pl.col("ofi_cum_m10")) / med_depth,
-        ofi_60=(pl.col("ofi_cum") - pl.col("ofi_cum_m60")) / med_depth,
+        ofi_10=(pl.col("ofi_cum") - pl.col("ofi_cum_m10")) / pl.col("med_depth"),
+        ofi_60=(pl.col("ofi_cum") - pl.col("ofi_cum_m60")) / pl.col("med_depth"),
         tsv_10=(pl.col("sv_cum") - pl.col("sv_cum_m10")) / (pl.col("v_cum") - pl.col("v_cum_m10")),
         tsv_60=(pl.col("sv_cum") - pl.col("sv_cum_m60")) / (pl.col("v_cum") - pl.col("v_cum_m60")),
         ntr_60=(pl.col("n_cum") - pl.col("n_cum_m60")),
@@ -168,14 +175,16 @@ def ticker_day(t: str, d: date) -> str:
         r_mid_300=(pl.col("mid") / pl.col("mid_m300") - 1) * 1e4,
         spread_bp=spread / pl.col("mid") * 1e4,
         eff_spread_bp=(pl.col("es_cum") - pl.col("es_cum_m60")) / (pl.col("v_cum") - pl.col("v_cum_m60")),
-        spr_rel=(spread / pl.col("mid")) / med_spread,
+        spr_rel=(spread / pl.col("mid")) / pl.col("med_spread"),
         dmid_60=(pl.col("mid_p60") / pl.col("mid") - 1) * 1e4,
         dmid_300=(pl.col("mid_p300") / pl.col("mid") - 1) * 1e4,
         long_60=(pl.col("b_p60") / pl.col("a") - 1) * 1e4,
         short_60=(pl.col("b") / pl.col("a_p60") - 1) * 1e4,
         long_300=(pl.col("b_p300") / pl.col("a") - 1) * 1e4,
         short_300=(pl.col("b") / pl.col("a_p300") - 1) * 1e4,
-    ).with_columns(ntr_60=pl.col("ntr_60") / pl.col("ntr_60").mean(),
+    ).with_columns(
+                   # trades in the last 60 s relative to the trailing 30-min average (causal)
+                   ntr_60=pl.col("ntr_60") / pl.col("ntr_60").rolling_mean(180, min_samples=6),
                    *[(pl.col(f"b_d{tag}_p{h}") / pl.col(f"a_d{tag}_p0") - 1).mul(1e4).alias(f"long_{h}_d{tag}")
                      for _, tag in DELAYS for h in HS],
                    *[(pl.col(f"b_d{tag}_p0") / pl.col(f"a_d{tag}_p{h}") - 1).mul(1e4).alias(f"short_{h}_d{tag}")

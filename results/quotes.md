@@ -1,3 +1,5 @@
+> **INVALID: lookahead bug.** These results used whole-day spread/depth/trade-count normalizers (future information). With causal features the edge disappears. See README, "Retraction".
+
 # Quote/trade features vs. the spread
 
 Generated 2026-12-06 19:39. 2,867,774 10-second samples, 17 tickers, 80 days (explore + validate). Mid moves and spreads in bp. Taker P&L = cross the spread to enter and exit.
