@@ -148,3 +148,29 @@ Similar pattern in other high-priced, thinner names (ADI 3.4, COST 2.1, LLY 2.0,
 **Tradability**: ~3-5 bp per side from the extremes is about the size of MPWR's
 half-spread, so with market orders it's gone. It's a liquidity-provision
 (limit-order) effect, not a directional signal.
+
+### Follow-up: is there any ticker where it beats the spread? `barvw_scan.md`
+
+1,541 liquid names (median ADV >= $20M, price >= $10). Signal = top 10% of
+|bar VWAP / close - 1| per ticker (threshold from explore); edge = signed 5-minute
+forward return; cost = Roll (1984) effective-spread estimate from 1m closes (no
+quote data on the current plan).
+
+| Roll spread | tickers | median spread | median 5-min edge | edge / spread | share with edge > spread |
+|---|---|---|---|---|---|
+| < 2 bp | 135 | 1.5 | 0.3 | 0.20 | 1.5% |
+| 2-4 bp | 388 | 3.0 | 1.1 | 0.37 | 0.3% |
+| 4-8 bp | 538 | 5.6 | 3.2 | 0.61 | 0% |
+| >= 8 bp | 468 | 11.3 | 7.9 | 0.69 | 0.2% |
+
+- Cross-ticker corr(edge, spread) = 0.94. The edge *is* the spread: the last print
+  sits at the bid or ask and drifts back toward the mid, worth roughly half to
+  two-thirds of a spread. Wider-spread names have bigger edges, but never bigger
+  than what you pay to trade them.
+- Only 0.1% of tickers clear the spread in both periods (one name, where the Roll
+  estimate itself failed). Nothing to trade with market orders.
+- Market and limit orders: the effect can only be harvested by *providing*
+  liquidity (posting at the bid/ask), i.e. market making, where the problems are
+  queue position and adverse selection. That can't be tested without quote and
+  trade data (not on the current plan: /v3/quotes and /v3/trades return
+  NOT_AUTHORIZED).

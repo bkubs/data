@@ -8,3 +8,4 @@
 {"ts": "2026-12-06T17:03:11", "study": "candidates", "period": "explore", "setups": ["A_lowvol_gapup_fade", "B_big_gapdown_cont"]}
 {"ts": "2026-12-06T17:03:35", "study": "candidates", "period": "validate", "setups": ["A_lowvol_gapup_fade", "B_big_gapdown_cont"]}
 {"ts": "2026-12-06T17:11:14", "study": "ml_vwap", "tickers": ["MPWR"], "configs": [["1m", 5], ["1m", 15], ["5m", 1], ["5m", 3]], "train": "explore", "test": "validate"}
+{"ts": "2026-12-06T17:20:17", "study": "barvw_scan", "tickers": 1541, "signal": "top10% |vw/close-1|", "cost": "Roll spread"}
