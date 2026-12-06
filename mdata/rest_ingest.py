@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures as cf
+import multiprocessing as mp
 import time
 from datetime import date, timedelta
 from urllib.parse import quote
@@ -154,7 +155,9 @@ def minutes(start: date, end: date, workers: int = 16) -> None:
     todo = [t for t in tickers if not _path(t).exists()]
     print(f"[minutes] {len(tickers):,} selected, {len(todo):,} to download")
     t0, bars, done, failed = time.time(), 0, 0, []
-    with cf.ThreadPoolExecutor(workers) as ex:
+    # Processes, not threads: JSON -> DataFrame conversion is CPU-bound under the GIL.
+    # spawn, not fork: forking after polars has started its thread pool can deadlock.
+    with cf.ProcessPoolExecutor(workers, mp_context=mp.get_context("spawn")) as ex:
         futs = {ex.submit(_minutes_one, t, start, end): t for t in todo}
         for f in cf.as_completed(futs):
             try:
@@ -163,7 +166,7 @@ def minutes(start: date, end: date, workers: int = 16) -> None:
                 failed.append(futs[f])
                 print(f"  FAILED {futs[f]}: {e}")
             done += 1
-            if done % 250 == 0 or done == len(todo):
+            if done % 100 == 0 or done == len(todo):
                 el = time.time() - t0
                 print(f"  {done:,}/{len(todo):,} tickers, {bars / 1e6:,.0f}M bars, "
                       f"{bars / el / 1e3:,.0f}k bars/s, {el / 60:.1f} min", flush=True)

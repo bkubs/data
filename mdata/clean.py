@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures as cf
+import multiprocessing as mp
 from datetime import date
 from pathlib import Path
 
@@ -231,7 +232,7 @@ def main() -> None:
     files = raw_files(a.start, a.end)
     print(f"{len(files)} raw day files to process")
     log = []
-    with cf.ProcessPoolExecutor(a.workers) as ex:
+    with cf.ProcessPoolExecutor(a.workers, mp_context=mp.get_context("spawn")) as ex:
         futs = {ex.submit(process_day, d, p, a.force): d for d, p in files}
         for i, f in enumerate(cf.as_completed(futs), 1):
             try:
