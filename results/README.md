@@ -306,3 +306,20 @@ nothing because depth caps the average trade at ~$14k, and the extra size lands 
 the deep, high-priced names that lose. k = 1.0: ~$150-300/day with more variance.
 Backtest Sharpe ratios of 7-16 are typical of microstructure backtests and will not
 survive live trading intact; expect real fills to cut this materially.
+
+### Which ticker to paper trade first (`mdata/studies/quotes_rank.py`)
+
+k = 1.5, before noon, 1 s delay, fees; validate / holdout:
+
+| ticker | trades/day | net bp/trade | t | $/day at $10k (depth-capped) |
+|---|---|---|---|---|
+| INTC | 17 / 19 | +13.3 / +6.0 | 5.7 / 4.3 | 229 / 113 |
+| NFLX | 12 / 9 | +5.4 / +5.3 | 4.8 / 6.3 | 64 / 50 |
+| GOOGL | 10 / 11 | +5.9 / +4.1 | 4.6 / 4.7 | 61 / 44 |
+| AMZN | 11 / 10 | +3.7 / +3.4 | 4.0 / 3.4 | 42 / 34 |
+
+INTC: best in both periods, tight effective spread (1.4 bp), ~$95 price (fees ~0.6 bp),
+easy to borrow, ~$12.5k touch depth. Avoid for now: CRWV (negative in validation),
+QBTS/IONQ/OKLO (weak or insignificant on holdout, thin depth, borrow risk), and the
+high-priced names (MPWR, APP, GEV, LLY, META), which lose in both periods.
+Picking the best ticker out of 17 overstates what to expect from it.
