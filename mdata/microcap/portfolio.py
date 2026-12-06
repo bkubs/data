@@ -15,12 +15,24 @@ from .panel import MC
 from .sim import Data, Rule, cost_per_side, simulate
 
 
+def _cost(spread, px, size, scale=1.0):
+    """Per-side cost for one ticket of `size` dollars (same model as sim.cost_per_side)."""
+    sp = 0.03 if np.isnan(spread) else spread
+    comm = min(max(size / px * 0.0035, 0.35), 0.01 * size) / size
+    return scale * (max(sp / 2, 0.005) + comm + 0.005)
+
+
 def run(d: Data, r: Rule, capital=13_000.0, max_pos=100, weighting="dollar",
         cost_scale=1.0, seed=0, start=None, end=None, reinvest=True, sims=None):
+    """weighting: "dollar" = equity/max_pos per name; "share" = 100 shares per name;
+    "scope" = equity / (names in scope that month), i.e. buy everything equally.
+    Costs use each ticket's actual dollar size (IBKR minimum commission bites on
+    small tickets)."""
     rng = np.random.default_rng(seed)
     gross, exit_k, _ = sims if sims is not None else simulate(d, r)
-    cps = cost_per_side(d, cost_scale)
+    spread = d.meta["spread_ar"].to_numpy()
     E = len(gross)
+    cps = np.zeros(E)
     exit_g = d.gidx[np.arange(E), exit_k]
     gpath = np.where(d.gidx < 0, np.iinfo(np.int32).max, d.gidx)
     meta = d.meta
@@ -68,12 +80,19 @@ def run(d: Data, r: Rule, capital=13_000.0, max_pos=100, weighting="dollar",
         cand = np.array([e for e in cand if keys[e] not in held])
         if len(cand) == 0:
             continue
+        n_scope = int((dates == fd).sum())
         pick = rng.permutation(cand)[:slots]
         for e in pick:
-            size = equity / max_pos if weighting == "dollar" else 100 * price[e]
+            if weighting == "dollar":
+                size = equity / max_pos
+            elif weighting == "scope":
+                size = equity / max(n_scope, 1)
+            else:
+                size = 100 * price[e]
             size = min(size, cash)
             if size < 1:
                 break
+            cps[e] = _cost(spread[e], price[e], size, cost_scale)
             cash -= size
             open_pos[e] = size / (1 + cps[e])  # entry cost paid out of the ticket
     eq = pl.DataFrame({"date": [c[0] for c in curve], "equity": [c[1] for c in curve],

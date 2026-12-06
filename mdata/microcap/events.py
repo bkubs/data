@@ -27,7 +27,7 @@ from .panel import MC
 K = 756  # 3 years of sessions ("indefinite" holding is capped here)
 
 
-def build(min_adv: float = 100_000, max_price: float = 5.0) -> None:
+def build(min_adv: float = 100_000, max_price: float = 5.0, tag: str = "") -> None:
     p = pl.read_parquet(MC / "panel.parquet").sort("key", "date")
     cal = p.select(pl.col("date").unique().sort()).with_row_index("g")
     p = p.join(cal, on="date").sort("key", "date")
@@ -82,11 +82,15 @@ def build(min_adv: float = 100_000, max_price: float = 5.0) -> None:
         pl.Series("end_type", end_type), pl.Series("entry_g", g[start.clip(max=n - 1)]),
         pl.Series("ok", (nvalid > 0) & (entry > 0)),
     )
-    np.savez(MC / "paths.npz", **out, gidx=gidx)
-    meta.write_parquet(MC / "events.parquet")
+    np.savez(MC / f"paths{tag}.npz", **out, gidx=gidx)
+    meta.write_parquet(MC / f"events{tag}.parquet")
     cal.write_parquet(MC / "calendar.parquet")
     print("events", E, meta.group_by("end_type").len().sort("end_type"))
 
 
 if __name__ == "__main__":
-    build()
+    import sys
+    if len(sys.argv) > 1 and sys.argv[1] == "sub1":
+        build(min_adv=50_000, max_price=1.0, tag="_sub1")   # loosened sub-$1 scope
+    else:
+        build()

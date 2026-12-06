@@ -236,3 +236,6 @@ Buying a basket of low-priced, high-volatility biotech microcaps and selling int
 spikes: 37% of positions double within a year, but there's no positive expected return after costs
 (0 of 192 exit rules with t > 2; 2017-2026 portfolio CAGR about -2% with a -74% drawdown
 vs. XBI +10.6%). Tables in `microcap_tables.md`, CSVs in `microcap/`.
+Follow-up `microcap_loosen.md`: widening to all ~280 listed stocks under $1 adds names but
+not returns (per-position means stay between -6% and +0%, all |t| < 1.3); $10K split equally vs 100 shares
+each differ by <= 2 points per basket. Under $0.35 is clearly worse.

@@ -665,24 +665,24 @@ Average OOS mean net: -11.6%
 
 | universe | rule | weighting | CAGR med % | CAGR 10-90 % | MaxDD med % | Sharpe med | Sortino med | Calmar med | final x med | invested % | positions |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| C biotech | tgt +100%, hold indef(3y) | dollar | 0.95 | 0.3 / 1.8 | -60.5 | 0.145 | 0.26 | 0.01 | 1.145 | 31 | 65 |
-| C biotech | tgt +100%, hold indef(3y) | share | 2.3 | 1.5 / 3.1 | -51.25 | 0.25 | 0.45 | 0.045 | 1.385 | 30 | 65 |
-| C biotech | tgt +300%, hold indef(3y) | dollar | -1.3 | -2.5 / 0.2 | -68.8 | 0.015 | 0.025 | -0.02 | 0.82 | 44 | 71 |
-| C biotech | tiers +100%:50/+200%:25/+400%:15/+1000%:10, hold indef(3y) | dollar | -1.1 | -1.7 / -0.3 | -60.85 | 0.08 | 0.13 | -0.02 | 0.85 | 59 | 73 |
-| C biotech | hold 252 | dollar | -9.9 | -11.8 / -8.6 | -90.3 | -0.32 | -0.48 | -0.11 | 0.22 | 57 | 58 |
-| C biotech | tgt +100%, hold 252 | dollar | -1.9 | -2.5 / -1.4 | -75.8 | -0.04 | -0.06 | -0.03 | 0.75 | 36 | 53 |
-| C biotech | tgt +100%, hold 252 | share | -0.6 | -1.7 / 0.1 | -65.8 | 0.045 | 0.07 | -0.01 | 0.915 | 35 | 53 |
-| C biotech | tgt +100%, stop -50%, hold 252 | dollar | -5.9 | -5.9 / -5.9 | -86 | -0.25 | -0.38 | -0.07 | 0.41 | 36 | 40 |
-| C biotech | tgt +100%, stop -50%, hold 252 | share | -6 | -7.7 / -5.1 | -81.45 | -0.28 | -0.41 | -0.07 | 0.41 | 37 | 36 |
-| B all sectors | tgt +100%, hold indef(3y) | dollar | -1.6 | -3.5 / 0.5 | -60.75 | -0.02 | -0.04 | -0.03 | 0.79 | 37 | 72 |
-| B all sectors | tgt +100%, hold indef(3y) | share | -0.45 | -5.0 / 1.9 | -61 | 0.08 | 0.155 | -0.01 | 0.935 | 44 | 72 |
-| B all sectors | tgt +300%, hold indef(3y) | dollar | -2.65 | -5.2 / -0.2 | -64.4 | -0.035 | -0.075 | -0.04 | 0.675 | 46 | 74 |
-| B all sectors | tiers +100%:50/+200%:25/+400%:15/+1000%:10, hold indef(3y) | dollar | -3.4 | -4.6 / -2.3 | -62 | -0.035 | -0.055 | -0.05 | 0.6 | 60 | 75 |
-| B all sectors | hold 252 | dollar | -19.7 | -24.8 / -16.2 | -96.55 | -0.515 | -0.8 | -0.205 | 0.04 | 66 | 67 |
-| B all sectors | tgt +100%, hold 252 | dollar | -7.7 | -9.1 / -5.8 | -85.2 | -0.24 | -0.41 | -0.09 | 0.31 | 45 | 66 |
-| B all sectors | tgt +100%, hold 252 | share | -10.65 | -14.7 / -5.3 | -88.4 | -0.22 | -0.375 | -0.115 | 0.19 | 57 | 54.5 |
-| B all sectors | tgt +100%, stop -50%, hold 252 | dollar | -16 | -17.1 / -13.7 | -95.1 | -0.455 | -0.7 | -0.17 | 0.08 | 53 | 57 |
-| B all sectors | tgt +100%, stop -50%, hold 252 | share | -17.1 | -24.8 / -10.3 | -95.6 | -0.38 | -0.615 | -0.18 | 0.065 | 58 | 29 |
+| C biotech | tgt +100%, hold indef(3y) | dollar | 0.95 | 0.3 / 1.8 | -60.45 | 0.15 | 0.26 | 0.02 | 1.145 | 31 | 65 |
+| C biotech | tgt +100%, hold indef(3y) | share | 2.35 | 1.5 / 3.2 | -50.95 | 0.25 | 0.465 | 0.05 | 1.4 | 30 | 65 |
+| C biotech | tgt +300%, hold indef(3y) | dollar | -1.3 | -2.5 / 0.2 | -68.8 | 0.015 | 0.025 | -0.02 | 0.825 | 44 | 71 |
+| C biotech | tiers +100%:50/+200%:25/+400%:15/+1000%:10, hold indef(3y) | dollar | -1.1 | -1.7 / -0.3 | -60.8 | 0.08 | 0.13 | -0.02 | 0.85 | 59 | 73 |
+| C biotech | hold 252 | dollar | -9.95 | -12.0 / -8.7 | -90.45 | -0.325 | -0.475 | -0.11 | 0.22 | 57 | 58 |
+| C biotech | tgt +100%, hold 252 | dollar | -1.9 | -2.4 / -1.4 | -75.8 | -0.04 | -0.06 | -0.03 | 0.76 | 36 | 53 |
+| C biotech | tgt +100%, hold 252 | share | -0.5 | -1.6 / 0.2 | -65.25 | 0.05 | 0.09 | -0.01 | 0.94 | 34.5 | 53 |
+| C biotech | tgt +100%, stop -50%, hold 252 | dollar | -6 | -6.0 / -6.0 | -86.1 | -0.25 | -0.38 | -0.07 | 0.41 | 37 | 40 |
+| C biotech | tgt +100%, stop -50%, hold 252 | share | -5.95 | -7.5 / -4.9 | -81.1 | -0.28 | -0.405 | -0.07 | 0.415 | 37 | 37 |
+| B all sectors | tgt +100%, hold indef(3y) | dollar | -1.6 | -3.5 / 0.5 | -60.7 | -0.02 | -0.04 | -0.03 | 0.79 | 37 | 72 |
+| B all sectors | tgt +100%, hold indef(3y) | share | -0.95 | -4.8 / 1.8 | -61.4 | 0.06 | 0.12 | -0.015 | 0.865 | 45 | 72 |
+| B all sectors | tgt +300%, hold indef(3y) | dollar | -2.65 | -5.2 / -0.2 | -64.4 | -0.04 | -0.075 | -0.04 | 0.67 | 46 | 74 |
+| B all sectors | tiers +100%:50/+200%:25/+400%:15/+1000%:10, hold indef(3y) | dollar | -3.4 | -4.7 / -2.4 | -62.05 | -0.035 | -0.055 | -0.05 | 0.6 | 60 | 75 |
+| B all sectors | hold 252 | dollar | -19.75 | -25.2 / -16.3 | -96.9 | -0.515 | -0.84 | -0.205 | 0.04 | 66 | 67 |
+| B all sectors | tgt +100%, hold 252 | dollar | -7.8 | -9.2 / -5.8 | -85.3 | -0.24 | -0.415 | -0.09 | 0.3 | 45 | 66 |
+| B all sectors | tgt +100%, hold 252 | share | -10.45 | -16.9 / -6.2 | -88.85 | -0.215 | -0.37 | -0.115 | 0.2 | 57.5 | 54.5 |
+| B all sectors | tgt +100%, stop -50%, hold 252 | dollar | -16.75 | -18.4 / -15.3 | -95.75 | -0.495 | -0.745 | -0.18 | 0.07 | 53 | 57 |
+| B all sectors | tgt +100%, stop -50%, hold 252 | share | -17.15 | -24.3 / -12.3 | -95.7 | -0.4 | -0.615 | -0.18 | 0.06 | 58 | 28.5 |
 
 Benchmarks, same period (total return, month-end marks):
 
@@ -701,10 +701,10 @@ Benchmarks, same period (total return, month-end marks):
 |---|---|---|---|---|---|---|---|
 | C biotech | tgt +100%, hold indef(3y) | 110 | 4.8 | 73 | 27 | 5 | 0 |
 | C biotech | tiers +100%:50/+200%:25/+400%:15/+1000%:10, hold indef(3y) | 110 | -7.3 | 27 | 28 | 18 | 0 |
-| C biotech | hold 252 | 110 | 0.5 | 55 | 27 | 27 | 11 |
-| B all sectors | tgt +100%, hold indef(3y) | 110 | -7.9 | 30 | 23 | 8 | 0 |
+| C biotech | hold 252 | 110 | 0.5 | 55 | 27 | 27 | 12 |
+| B all sectors | tgt +100%, hold indef(3y) | 110 | -8 | 30 | 23 | 8 | 0 |
 | B all sectors | tiers +100%:50/+200%:25/+400%:15/+1000%:10, hold indef(3y) | 110 | -19.9 | 21 | 44 | 29 | 4 |
-| B all sectors | hold 252 | 110 | -33.5 | 11 | 55 | 29 | 19 |
+| B all sectors | hold 252 | 110 | -32.9 | 11 | 55 | 29 | 19 |
 
 ## Dependence on the largest winners (core universe C)
 
@@ -744,25 +744,25 @@ Under 'tgt +100%, hold indef(3y)': 41.2% of positions hit the target (median 75 
 
 | universe | max pos | rule | CAGR med % | CAGR 10/90 % | MaxDD med % | Sharpe | final x | invested % | positions |
 |---|---|---|---|---|---|---|---|---|---|
-| C biotech | 25 | tgt +100%, hold indef(3y) | -2.35 | -6.2 / 4.6 | -73.7 | 0.015 | 0.79 | 45 | 23 |
-| C biotech | 25 | tgt +100%, hold 252 | -10.7 | -16.0 / -5.1 | -91.25 | -0.175 | 0.325 | 60 | 22 |
-| C biotech | 25 | tgt +300%, hold indef(3y) | -3.95 | -9.4 / 5.3 | -82.2 | 0.025 | 0.67 | 62 | 24 |
-| C biotech | 25 | tiers +100%:50/+200%:25/+400%:15/+1000%:10, hold indef(3y) | -0.65 | -4.9 / 1.9 | -69.5 | 0.16 | 0.94 | 76.5 | 24 |
-| C biotech | 25 | hold 252 | -23.65 | -28.1 / -16.8 | -97.25 | -0.345 | 0.07 | 84 | 22 |
-| B all sectors | 100 | tgt +100%, hold indef(3y) | -0.9 | -3.9 / 1.6 | -59.95 | 0.055 | 0.92 | 45 | 92 |
-| B all sectors | 100 | tgt +100%, hold 252 | -9.95 | -12.1 / -7.6 | -83.3 | -0.245 | 0.355 | 59 | 87 |
+| C biotech | 25 | tgt +100%, hold indef(3y) | -2.35 | -6.1 / 4.7 | -73.65 | 0.02 | 0.79 | 45 | 23 |
+| C biotech | 25 | tgt +100%, hold 252 | -10.6 | -15.9 / -5.0 | -91.25 | -0.17 | 0.33 | 60 | 22 |
+| C biotech | 25 | tgt +300%, hold indef(3y) | -3.9 | -9.4 / 5.3 | -82.1 | 0.025 | 0.67 | 62 | 24 |
+| C biotech | 25 | tiers +100%:50/+200%:25/+400%:15/+1000%:10, hold indef(3y) | -0.6 | -4.9 / 1.9 | -69.45 | 0.16 | 0.94 | 76.5 | 24 |
+| C biotech | 25 | hold 252 | -24.1 | -30.0 / -16.8 | -97.4 | -0.355 | 0.065 | 84.5 | 22 |
+| B all sectors | 100 | tgt +100%, hold indef(3y) | -0.8 | -3.9 / 1.6 | -59.85 | 0.055 | 0.92 | 45 | 92 |
+| B all sectors | 100 | tgt +100%, hold 252 | -10.05 | -12.2 / -7.6 | -83.45 | -0.245 | 0.35 | 59 | 87 |
 | B all sectors | 100 | tgt +300%, hold indef(3y) | -3.2 | -5.7 / 0.7 | -66.2 | -0.005 | 0.725 | 57 | 94 |
-| B all sectors | 100 | tiers +100%:50/+200%:25/+400%:15/+1000%:10, hold indef(3y) | -3.85 | -6.5 / -2.0 | -63.05 | 0.01 | 0.68 | 76 | 95 |
-| B all sectors | 100 | hold 252 | -23.7 | -31.6 / -17.8 | -96.05 | -0.49 | 0.065 | 87 | 88 |
+| B all sectors | 100 | tiers +100%:50/+200%:25/+400%:15/+1000%:10, hold indef(3y) | -3.9 | -6.6 / -2.0 | -63.7 | 0.005 | 0.67 | 76 | 95 |
+| B all sectors | 100 | hold 252 | -24.85 | -30.7 / -19.3 | -96.3 | -0.52 | 0.055 | 87 | 88 |
 | G sub-$1 biotech | 25 | tgt +100%, hold indef(3y) | -1.35 | -5.0 / 1.8 | -77.55 | 0.085 | 0.875 | 44 | 23 |
 | G sub-$1 biotech | 25 | tgt +100%, hold 252 | -9.1 | -14.7 / -6.1 | -89.75 | -0.06 | 0.39 | 57 | 21 |
 | G sub-$1 biotech | 25 | tgt +300%, hold indef(3y) | -7.55 | -12.4 / -1.3 | -85.05 | -0.08 | 0.455 | 60 | 24 |
 | G sub-$1 biotech | 25 | tiers +100%:50/+200%:25/+400%:15/+1000%:10, hold indef(3y) | -4.65 | -7.5 / -2.0 | -72.7 | 0.07 | 0.625 | 76 | 24 |
 | G sub-$1 biotech | 25 | hold 252 | -24.55 | -32.8 / -14.6 | -98.2 | -0.265 | 0.06 | 83 | 22 |
-| R refined (in-sample) | 25 | tgt +100%, hold indef(3y) | 7.4 | 2.1 / 11.6 | -61.95 | 0.415 | 2.03 | 55 | 24 |
-| R refined (in-sample) | 25 | tgt +100%, hold 252 | 7 | 3.1 / 13.0 | -69.3 | 0.365 | 1.965 | 68 | 22 |
-| R refined (in-sample) | 25 | tgt +300%, hold indef(3y) | 10.15 | 6.8 / 17.0 | -60.8 | 0.495 | 2.6 | 68 | 24 |
-| R refined (in-sample) | 25 | tiers +100%:50/+200%:25/+400%:15/+1000%:10, hold indef(3y) | 8.35 | 4.9 / 11.6 | -63.7 | 0.395 | 2.22 | 86.5 | 24 |
-| R refined (in-sample) | 25 | hold 252 | 2.55 | -5.0 / 13.0 | -79.2 | 0.275 | 1.285 | 89 | 23 |
+| R refined (in-sample) | 25 | tgt +100%, hold indef(3y) | 7.5 | 2.2 / 11.7 | -61.8 | 0.42 | 2.055 | 55 | 24 |
+| R refined (in-sample) | 25 | tgt +100%, hold 252 | 7.3 | 3.3 / 13.3 | -69.15 | 0.375 | 2.01 | 68 | 22 |
+| R refined (in-sample) | 25 | tgt +300%, hold indef(3y) | 10.25 | 6.9 / 17.1 | -60.7 | 0.495 | 2.62 | 68 | 24 |
+| R refined (in-sample) | 25 | tiers +100%:50/+200%:25/+400%:15/+1000%:10, hold indef(3y) | 8.45 | 4.9 / 11.7 | -63.7 | 0.395 | 2.24 | 86.5 | 24 |
+| R refined (in-sample) | 25 | hold 252 | 2.75 | -4.8 / 13.2 | -78.95 | 0.275 | 1.305 | 89 | 23 |
 
-Benchmark CAGR same window: BIL 2.3%, IWM 9.1%, XBI 10.6%, SPY 14.5%, IWC 8.8%, IBB 10.1%
+Benchmark CAGR same window: BIL 2.3%, IBB 10.1%, XBI 10.6%, IWM 9.1%, SPY 14.5%, IWC 8.8%

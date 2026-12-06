@@ -37,9 +37,9 @@ class Data:
                     self.l[mask], self.c[mask], self.gidx[mask])
 
 
-def load() -> Data:
-    meta = pl.read_parquet(MC / "events.parquet")
-    z = np.load(MC / "paths.npz")
+def load(tag: str = "") -> Data:
+    meta = pl.read_parquet(MC / f"events{tag}.parquet")
+    z = np.load(MC / f"paths{tag}.npz")
     ok = meta["ok"].to_numpy()
     d = Data(meta, z["o"], z["h"], z["l"], z["c"], z["gidx"])
     return d.subset(ok)
@@ -145,7 +145,7 @@ def simulate(d: Data, r: Rule):
     return cash, exit_k, reason
 
 
-def cost_per_side(d: Data, scale: float = 1.0, position_usd: float = 130.0) -> np.ndarray:
+def cost_per_side(d: Data, scale: float = 1.0, position_usd=130.0) -> np.ndarray:
     """Half the Abdi-Ranaldo spread (floored at 0.5%) + IBKR tiered commission
     ($0.0035/sh, min $0.35, max 1% of value) + 0.5% slippage."""
     px = d.meta["entry_open"].to_numpy()
@@ -155,6 +155,6 @@ def cost_per_side(d: Data, scale: float = 1.0, position_usd: float = 130.0) -> n
     return scale * (np.maximum(spread / 2, 0.005) + comm + 0.005)
 
 
-def net_returns(d: Data, gross: np.ndarray, scale: float = 1.0) -> np.ndarray:
-    cps = cost_per_side(d, scale)
+def net_returns(d: Data, gross: np.ndarray, scale: float = 1.0, position_usd=130.0) -> np.ndarray:
+    cps = cost_per_side(d, scale, position_usd)
     return gross * (1 - cps) / (1 + cps) - 1

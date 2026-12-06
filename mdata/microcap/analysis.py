@@ -18,8 +18,11 @@ THRESH = [0.25, 0.5, 1, 2, 3, 5, 10]
 OUT = Path("results/microcap")
 
 
-def attach_details(d: Data) -> Data:
-    det = pl.read_parquet(MC / "details.parquet").select(
+def attach_details(d: Data, extra: bool = False) -> Data:
+    det = pl.read_parquet(MC / "details.parquet")
+    if extra and (MC / "details_extra.parquet").exists():
+        det = pl.concat([det, pl.read_parquet(MC / "details_extra.parquet")]).unique(["ticker", "date"])
+    det = det.select(
         "ticker", "date", "sic_code", pl.col("share_class_shares_outstanding").alias("shares"),
         pl.col("primary_exchange").alias("exch_pit"))
     m = d.meta.join(det, on=["ticker", "date"], how="left")
