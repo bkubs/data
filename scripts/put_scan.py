@@ -81,6 +81,10 @@ class Settings:
     earnings_sources: tuple[str, ...] = ("nasdaq", "sec")
     earnings_buffer_days: int = 7      # estimate this close after expiry -> "maybe"
 
+    # Blended score: weight on return rank vs. delta-safety rank (0.5 = 50/50).
+    score_weight: float = 0.5
+    sort_by: str = "score"
+
     tickers: list[str] | None = None   # restrict to a watchlist
     risk_free_rate: float = 0.04
     workers: int = 8
@@ -554,7 +558,14 @@ def scan(cfg: Settings) -> pd.DataFrame:
         df = df[~df["covers_earnings"].isin(["Y", "likely", "maybe"])]
         print(f"After excluding earnings: {len(df):,} contracts")
 
-    return df.sort_values("annual_return", ascending=False)
+    # Blended reward / safety score. Percentile ranks put both on a 0-100
+    # scale within this scan, so neither dominates because of its units.
+    df["return_rank"] = df["annual_return"].rank(pct=True) * 100
+    df["safety_rank"] = (-df["delta"].abs()).rank(pct=True) * 100  # smaller |delta| = safer
+    w = cfg.score_weight
+    df["score"] = w * df["return_rank"] + (1 - w) * df["safety_rank"]
+    df["pricing_date"] = str(day)
+    return df.sort_values(cfg.sort_by, ascending=False)
 
 
 def main() -> None:
@@ -577,6 +588,12 @@ def main() -> None:
     p.add_argument("--earnings-buffer", type=int, default=d.earnings_buffer_days,
                    help="days after expiry an estimated date still counts as 'maybe'")
     p.add_argument("--exclude-earnings", action="store_true")
+    p.add_argument("--score-weight", type=float, default=d.score_weight,
+                   help="weight on return in the blended score; the rest goes to delta "
+                        "safety (0.5 = 50/50, 1 = return only, 0 = safest delta only)")
+    p.add_argument("--sort", default=d.sort_by,
+                   choices=["score", "annual_return", "iv_hv_ratio", "breakeven_cushion_pct"],
+                   help="column to rank by, highest first")
     p.add_argument("--tickers", help="comma-separated watchlist")
     p.add_argument("--workers", type=int, default=d.workers)
     p.add_argument("--out-dir", default=d.out_dir)
@@ -589,38 +606,67 @@ def main() -> None:
         min_annual_return=a.min_annual_return, earnings_sources=tuple(x.strip() for x in a.earnings_sources.split(",") if x.strip()),
         earnings_buffer_days=a.earnings_buffer,
         exclude_earnings=a.exclude_earnings, workers=a.workers, out_dir=a.out_dir,
+        score_weight=a.score_weight, sort_by=a.sort,
         tickers=[t.strip().upper() for t in a.tickers.split(",")] if a.tickers else None,
     )
     df = scan(cfg)
     if df.empty:
         return
 
-    cols = ["underlying_ticker", "ticker", "expiration_date", "dte", "strike_price",
-            "underlying_price", "premium", "premium_source", "last_trade_et", "delta",
-            "prob_otm_approx", "implied_volatility", "hv30", "iv_hv_ratio", "cushion_pct",
-            "breakeven", "breakeven_cushion_pct", "period_return", "annual_return",
-            "collateral", "open_interest", "volume", "bid", "ask", "spread_pct",
-            "covers_earnings", "next_earnings", "earnings_source", "earnings_nasdaq",
-            "earnings_sec_estimate", "last_earnings", "market_cap", "industry", "adv20_usd",
-            "sma200", "pct_vs_sma200", "above_sma200", "high_52w", "drawdown_52w"]
-    df = df[cols]
     out = Path(cfg.out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    stamp = cfg.as_of or datetime.now(NY).strftime("%Y-%m-%d")
-    df.to_csv(out / f"put_scan_{stamp}.csv", index=False)
+    stamp = df["pricing_date"].iloc[0]
+    df.to_csv(out / f"put_scan_{stamp}_full.csv", index=False)  # every column
 
-    best = df.drop_duplicates("underlying_ticker")  # already sorted by annual_return
-    best.to_csv(out / f"put_scan_{stamp}_best.csv", index=False)
-    print(f"\nSaved {len(df):,} contracts ({len(best):,} stocks) to {out}/put_scan_{stamp}*.csv\n")
-
-    show = best.head(25).copy()
-    for c in ["cushion_pct", "annual_return", "prob_otm_approx"]:
-        show[c] = (show[c] * 100).round(1)
-    show["expiration_date"] = show["expiration_date"].dt.strftime("%Y-%m-%d")
-    print(show[["underlying_ticker", "expiration_date", "dte", "strike_price", "underlying_price",
-                "premium", "delta", "cushion_pct", "annual_return", "iv_hv_ratio",
-                "covers_earnings"]].round(2).to_string(index=False))
-
+    # Key fields, readable units, best contract per stock marked.
+    pct = lambda c: (df[c] * 100).round(1)  # noqa: E731
+    x = pd.DataFrame({
+        "best_for_ticker": np.where(~df["underlying_ticker"].duplicated(), "Y", ""),
+        "ticker": df["underlying_ticker"],
+        "industry": df["industry"].str.title(),
+        "option_symbol": df["ticker"].str[2:],
+        "expiration": df["expiration_date"].dt.strftime("%Y-%m-%d"),
+        "dte": df["dte"],
+        "stock_price": df["underlying_price"].round(2),
+        "strike": df["strike_price"],
+        "premium": df["premium"],
+        "premium_per_contract": (df["premium"] * 100).round(0),
+        "collateral": df["collateral"].round(0),
+        "breakeven": df["breakeven"].round(2),
+        "cushion_pct": pct("cushion_pct"),
+        "breakeven_cushion_pct": pct("breakeven_cushion_pct"),
+        "return_pct": (df["period_return"] * 100).round(2),
+        "annualized_return_pct": pct("annual_return"),
+        "delta": df["delta"].round(3),
+        "prob_otm_pct": (df["prob_otm_approx"] * 100).round(0),
+        "score": df["score"].round(1),
+        "return_rank": df["return_rank"].round(0),
+        "safety_rank": df["safety_rank"].round(0),
+        "iv_pct": pct("implied_volatility"),
+        "hv30_pct": pct("hv30"),
+        "iv_hv_ratio": df["iv_hv_ratio"].round(2),
+        "open_interest": df["open_interest"],
+        "volume": df["volume"],
+        "last_trade_et": df["last_trade_et"].dt.strftime("%Y-%m-%d %H:%M"),
+        "covers_earnings": df["covers_earnings"],
+        "next_earnings": df["next_earnings"].dt.strftime("%Y-%m-%d"),
+        "earnings_source": df["earnings_source"],
+        "last_earnings": df["last_earnings"].dt.strftime("%Y-%m-%d"),
+        "market_cap_bn": (df["market_cap"] / 1e9).round(1),
+        "above_sma200": df["above_sma200"],
+        "sma200": df["sma200"].round(2),
+        "pct_vs_sma200": pct("pct_vs_sma200"),
+        "high_52w": df["high_52w"].round(2),
+        "pct_below_52w_high": pct("drawdown_52w"),
+    })
+    path = out / f"put_candidates_{stamp}.csv"
+    x.to_csv(path, index=False)
+    best = x[x["best_for_ticker"] == "Y"]
+    print(f"\nSaved {len(x):,} contracts ({len(best):,} stocks), sorted by {cfg.sort_by}, "
+          f"to {path}\n")
+    print(best.head(25)[["ticker", "expiration", "strike", "stock_price", "premium", "delta",
+                         "annualized_return_pct", "score", "covers_earnings"]]
+          .to_string(index=False))
 
 if __name__ == "__main__":
     main()

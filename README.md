@@ -131,6 +131,10 @@ before expiry, `likely` when an estimate from past SEC 8-K Item 2.02 filings
 (last year's date + 52 weeks) falls before expiry, `maybe` when the estimate
 is within 7 days after it, else `N` (or `unknown` for foreign filers Nasdaq
 doesn't cover). `--exclude-earnings` drops Y/likely/maybe. Set `SEC_USER_AGENT`.
+Ranking: `score` blends a percentile rank of annualized return with one of
+delta safety (smaller |delta|), 50/50 by default (`--score-weight 0.7` = 70%
+return). `--sort` switches to annual_return, iv_hv_ratio or breakeven_cushion_pct.
+Output: `put_candidates_<date>.csv` (key fields) and `put_scan_<date>_full.csv`.
 It skips adjusted contracts (e.g. `HON2` after a spinoff) and stale
 last-trade prices. `--help` lists the knobs; `--as-of` runs it point-in-time.
 Option quotes aren't on the current plan, so premiums are last trades: confirm
