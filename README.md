@@ -120,3 +120,13 @@ con.sql("select date, count(*) from bars_5m where session='rth' group by 1").sho
 ```bash
 python -m pytest tests -q
 ```
+
+## Put-selling scanner
+
+`scripts/put_scan.py` lists cash-secured put candidates (30-45 DTE, delta
+-0.15 to -0.30) on liquid, large-cap common stocks above their 200-day SMA,
+with return on collateral, cushion, IV vs realized vol and an earnings flag.
+It skips adjusted contracts (e.g. `HON2` after a spinoff) and stale
+last-trade prices. `--help` lists the knobs; `--as-of` runs it point-in-time.
+Option quotes aren't on the current plan, so premiums are last trades: confirm
+the bid in your broker before trading.

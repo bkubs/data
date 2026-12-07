@@ -1,0 +1,537 @@
+"""Cash-secured put scanner: decent stocks, decent premium, 30-45 DTE.
+
+Pipeline (cheapest filters first, so the expensive option calls run on a
+short list):
+
+  1. Universe   one grouped-daily call -> U.S. common stocks above MIN_PRICE
+                with real dollar volume.
+  2. Quality    per-ticker daily history (1 call each) -> 20-day ADV, 200-day
+                SMA, 30-day realized vol, drawdown from 52-week high; then
+                market cap from ticker details (1 call each) for survivors.
+  3. Options    per-underlying snapshot, filtered server-side to puts in the
+                DTE window with strikes 70-100% of spot.
+  4. Metrics    premium, return on collateral (period + annualized), cushion,
+                breakeven, IV vs realized vol, earnings inside the trade.
+  5. Output     every passing contract, plus the best contract per stock.
+
+Historical mode (--as-of before the latest session) prices contracts
+point-in-time from their daily bar and backs out IV/delta with
+Black-Scholes, as the original script did.
+
+Research tool, not advice. Last-trade premiums can be stale; check the live
+bid/ask in your broker before placing an order.
+
+Usage:
+    python scripts/put_scan.py                       # latest session
+    python scripts/put_scan.py --as-of 2026-11-20    # point-in-time
+    python scripts/put_scan.py --tickers AAPL,MSFT,JPM --no-trend-filter
+"""
+from __future__ import annotations
+
+import argparse
+import math
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from typing import Any, Callable, Iterable
+from zoneinfo import ZoneInfo
+
+import numpy as np
+import pandas as pd
+import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from mdata import config  # noqa: E402  (loads .env; MASSIVE_API_KEY)
+
+API = "https://api.massive.com"
+NY = ZoneInfo("America/New_York")
+
+
+# --------------------------------------------------------------------------
+# Settings
+# --------------------------------------------------------------------------
+
+@dataclass
+class Settings:
+    as_of: str | None = None           # None = latest completed session / live
+    min_dte: int = 30
+    max_dte: int = 45
+
+    # Underlying quality ("would I be OK owning 100 shares?")
+    min_price: float = 50.0
+    min_adv_usd: float = 50e6          # 20-day average dollar volume
+    min_market_cap: float = 10e9
+    require_uptrend: bool = True       # close above 200-day SMA
+    max_drawdown_52w: float = 0.35     # skip names >35% below 52-week high
+    max_collateral: float = 30_000.0   # strike * 100 (was "strike <= 300")
+
+    # Contract filters
+    delta_min: float = -0.30           # delta band: not too close to the money
+    delta_max: float = -0.15           # ...and not so far out the premium is crumbs
+    min_open_interest: int = 100
+    min_volume: int = 1                # traded in the session -> price is current
+    max_spread_pct: float = 0.10       # only applied when bid/ask exist
+    min_annual_return: float = 0.10    # premium / (strike - premium), annualized
+    max_annual_return: float = 1.00    # above this the market sees something you don't
+    exclude_earnings: bool = False     # True drops trades that span earnings
+
+    tickers: list[str] | None = None   # restrict to a watchlist
+    risk_free_rate: float = 0.04
+    workers: int = 8
+    out_dir: str = "results/put_scan"
+
+
+# --------------------------------------------------------------------------
+# HTTP
+# --------------------------------------------------------------------------
+
+class HTTPStatusError(RuntimeError):
+    def __init__(self, status: int, url: str, body: str):
+        super().__init__(f"HTTP {status} for {url}: {body[:300]}")
+        self.status = status
+
+
+def build_session() -> requests.Session:
+    retry = Retry(
+        total=6, backoff_factor=1.0,
+        status_forcelist=(429, 500, 502, 503, 504),
+        allowed_methods=frozenset(["GET"]),
+        respect_retry_after_header=True, raise_on_status=False,
+    )
+    s = requests.Session()
+    s.mount("https://", HTTPAdapter(max_retries=retry, pool_connections=32, pool_maxsize=32))
+    s.headers["Accept"] = "application/json"
+    key = config.api_key()  # never hard-code the key in the script
+    if key:
+        s.headers["Authorization"] = f"Bearer {key}"
+    return s
+
+
+def get_json(s: requests.Session, url: str, params: dict | None = None) -> dict:
+    if url.startswith("/"):
+        url = API + url
+    r = s.get(url, params=params, timeout=(10, 60))
+    if r.status_code != 200:
+        raise HTTPStatusError(r.status_code, r.url, r.text)
+    return r.json()
+
+
+def get_json_or_none(s: requests.Session, url: str, params: dict | None = None) -> dict | None:
+    """None on 403/404 (no data, or not on this plan)."""
+    try:
+        return get_json(s, url, params)
+    except HTTPStatusError as exc:
+        if exc.status in (403, 404):
+            return None
+        raise
+
+
+def paginate(s: requests.Session, url: str, params: dict | None = None) -> Iterable[dict]:
+    data = get_json(s, url, params)
+    while True:
+        yield from data.get("results") or []
+        nxt = data.get("next_url")
+        if not nxt:
+            return
+        data = get_json(s, nxt)
+
+
+def parallel_map(fn: Callable, items: list, workers: int, label: str) -> list:
+    out = []
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for i, result in enumerate(pool.map(fn, items), start=1):
+            out.append(result)
+            if i % 100 == 0 or i == len(items):
+                print(f"  {label}: {i:,}/{len(items):,}")
+    return out
+
+
+# --------------------------------------------------------------------------
+# Step 1: universe
+# --------------------------------------------------------------------------
+
+def grouped_daily(s: requests.Session, start: date, lookback: int = 7) -> tuple[date, pd.DataFrame]:
+    """Most recent day on/before `start` with grouped daily bars."""
+    for back in range(lookback + 1):
+        day = start - timedelta(days=back)
+        if day.weekday() >= 5:
+            continue
+        data = get_json_or_none(
+            s, f"/v2/aggs/grouped/locale/us/market/stocks/{day}", {"adjusted": "true"})
+        rows = (data or {}).get("results") or []
+        if rows:
+            df = pd.DataFrame(rows).rename(columns={"T": "ticker", "c": "close", "v": "volume", "vw": "vwap"})
+            return day, df[["ticker", "close", "volume", "vwap"]]
+    raise RuntimeError(f"No grouped daily bars within {lookback} days before {start}")
+
+
+def common_stock_tickers(s: requests.Session) -> set[str]:
+    params = {"market": "stocks", "type": "CS", "active": "true", "limit": 1000}
+    return {r["ticker"] for r in paginate(s, "/v3/reference/tickers", params) if r.get("ticker")}
+
+
+# --------------------------------------------------------------------------
+# Step 2: quality
+# --------------------------------------------------------------------------
+
+def stock_stats(s: requests.Session, ticker: str, day: date) -> dict[str, Any]:
+    """20d ADV, 200d SMA, 30d realized vol, 52w drawdown, all as of `day`."""
+    start = day - timedelta(days=400)
+    data = get_json_or_none(
+        s, f"/v2/aggs/ticker/{ticker}/range/1/day/{start}/{day}",
+        {"adjusted": "true", "sort": "asc", "limit": 5000})
+    bars = (data or {}).get("results") or []
+    if len(bars) < 200:
+        return {"ticker": ticker}
+    close = np.array([b["c"] for b in bars], dtype=float)
+    dollar_vol = np.array([b["v"] * b.get("vw", b["c"]) for b in bars], dtype=float)
+    log_ret = np.diff(np.log(close))
+    return {
+        "ticker": ticker,
+        "adv20_usd": dollar_vol[-20:].mean(),
+        "sma200": close[-200:].mean(),
+        "hv30": log_ret[-30:].std(ddof=1) * math.sqrt(252),
+        "high_52w": close[-252:].max(),
+    }
+
+
+def market_cap(s: requests.Session, ticker: str) -> tuple[str, float | None, str | None]:
+    data = get_json_or_none(s, f"/v3/reference/tickers/{ticker}")
+    res = (data or {}).get("results") or {}
+    return ticker, res.get("market_cap"), res.get("sic_description")
+
+
+# --------------------------------------------------------------------------
+# Step 3a: option data, live snapshot
+# --------------------------------------------------------------------------
+
+def snapshot_puts(s: requests.Session, ticker: str, spot: float, cfg: Settings,
+                  exp_lo: str, exp_hi: str) -> list[dict]:
+    params = {
+        "contract_type": "put",
+        "expiration_date.gte": exp_lo,
+        "expiration_date.lte": exp_hi,
+        # server-side moneyness filter: far fewer pages than pulling the chain
+        "strike_price.gte": round(spot * 0.70, 2),
+        "strike_price.lte": round(min(spot, cfg.max_collateral / 100), 2),
+        "limit": 250,
+    }
+    rows = []
+    try:
+        results = list(paginate(s, f"/v3/snapshot/options/{ticker}", params))
+    except HTTPStatusError as exc:
+        if exc.status in (403, 404):
+            return rows
+        raise
+    for r in results:
+        d = r.get("details") or {}
+        day = r.get("day") or {}
+        q = r.get("last_quote") or {}  # only present on plans with option quotes
+        ua = r.get("underlying_asset") or {}
+        rows.append({
+            "underlying_ticker": ticker,
+            "ticker": d.get("ticker"),
+            "expiration_date": d.get("expiration_date"),
+            "strike_price": d.get("strike_price"),
+            "underlying_price": ua.get("price") or spot,
+            "last": day.get("close"),
+            "volume": day.get("volume"),
+            "last_trade_ns": day.get("last_updated"),
+            "bid": q.get("bid"),
+            "ask": q.get("ask"),
+            "open_interest": r.get("open_interest"),
+            "delta": (r.get("greeks") or {}).get("delta"),
+            "implied_volatility": r.get("implied_volatility"),
+        })
+    return rows
+
+
+# --------------------------------------------------------------------------
+# Step 3b: option data, point-in-time (historical as-of)
+# --------------------------------------------------------------------------
+
+def _ncdf(x: float) -> float:
+    return 0.5 * (1.0 + math.erf(x / math.sqrt(2.0)))
+
+
+def bs_put(s: float, k: float, t: float, r: float, sig: float) -> tuple[float, float]:
+    """(price, delta) of a European put."""
+    d1 = (math.log(s / k) + (r + 0.5 * sig * sig) * t) / (sig * math.sqrt(t))
+    d2 = d1 - sig * math.sqrt(t)
+    return k * math.exp(-r * t) * _ncdf(-d2) - s * _ncdf(-d1), _ncdf(d1) - 1.0
+
+
+def implied_vol_put(price: float, s: float, k: float, t: float, r: float) -> float | None:
+    if min(price, s, k, t) <= 0 or price < max(k * math.exp(-r * t) - s, 0) - 1e-6:
+        return None
+    lo, hi = 0.01, 5.0
+    if bs_put(s, k, t, r, hi)[0] < price:
+        return None
+    for _ in range(60):
+        mid = 0.5 * (lo + hi)
+        lo, hi = (lo, mid) if bs_put(s, k, t, r, mid)[0] > price else (mid, hi)
+    return 0.5 * (lo + hi)
+
+
+def historical_puts(s: requests.Session, ticker: str, spot: float, cfg: Settings,
+                    exp_lo: str, exp_hi: str, day: date) -> list[dict]:
+    params = {
+        "underlying_ticker": ticker, "contract_type": "put", "as_of": str(day),
+        "expiration_date.gte": exp_lo, "expiration_date.lte": exp_hi,
+        "strike_price.gte": round(spot * 0.70, 2),
+        "strike_price.lte": round(min(spot, cfg.max_collateral / 100), 2),
+        "limit": 1000,
+    }
+    # Contracts listed on `day` that have since expired, plus those still listed.
+    contracts: dict[str, dict] = {}
+    for expired in ("true", "false"):
+        for c in paginate(s, "/v3/reference/options/contracts", {**params, "expired": expired}):
+            contracts.setdefault(c["ticker"], c)
+
+    rows = []
+    for c in contracts.values():
+        bar = get_json_or_none(s, f"/v2/aggs/ticker/{c['ticker']}/range/1/day/{day}/{day}")
+        bars = (bar or {}).get("results") or []
+        if not bars:
+            continue
+        price, k = bars[0]["c"], float(c["strike_price"])
+        t = (date.fromisoformat(c["expiration_date"]) - day).days / 365.0
+        iv = implied_vol_put(price, spot, k, t, cfg.risk_free_rate)
+        delta = bs_put(spot, k, t, cfg.risk_free_rate, iv)[1] if iv else None
+        rows.append({
+            "underlying_ticker": ticker, "ticker": c["ticker"],
+            "expiration_date": c["expiration_date"], "strike_price": k,
+            "underlying_price": spot, "last": price, "volume": bars[0].get("v"),
+            "last_trade_ns": bars[0].get("t", 0) * 1_000_000,
+            "bid": None, "ask": None, "open_interest": None,  # not available point-in-time
+            "delta": delta, "implied_volatility": iv,
+        })
+    return rows
+
+
+# --------------------------------------------------------------------------
+# Earnings (Nasdaq calendar, keyless)
+# --------------------------------------------------------------------------
+
+def next_earnings_nasdaq(tickers: set[str], start: date, end: date) -> dict[str, str]:
+    """First earnings date in [start, end] per ticker. Only weekdays up to the
+    last expiration are scanned: later dates can't fall inside the trade."""
+    url = "https://api.nasdaq.com/api/calendar/earnings"
+    headers = {"User-Agent": "Mozilla/5.0", "Accept": "application/json"}
+    found: dict[str, str] = {}
+    day, failures = start, 0
+    while day <= end and len(found) < len(tickers):
+        if day.weekday() < 5:
+            try:
+                r = requests.get(url, headers=headers, params={"date": str(day)}, timeout=(5, 20))
+                r.raise_for_status()
+                for row in ((r.json().get("data") or {}).get("rows")) or []:
+                    sym = (row.get("symbol") or "").replace("/", ".")
+                    if sym in tickers and sym not in found:
+                        found[sym] = str(day)
+            except Exception as exc:  # noqa: BLE001
+                failures += 1
+                if failures == 3:
+                    print(f"  WARNING: Nasdaq earnings calendar unreachable ({exc}); "
+                          "earnings flag will be 'unknown'.")
+                    return {}
+            time.sleep(0.25)
+        day += timedelta(days=1)
+    return found
+
+
+# --------------------------------------------------------------------------
+# Main
+# --------------------------------------------------------------------------
+
+def scan(cfg: Settings) -> pd.DataFrame:
+    s = build_session()
+    today = datetime.now(NY).date()
+    latest_day, _ = grouped_daily(s, today)
+    as_of = date.fromisoformat(cfg.as_of) if cfg.as_of else today
+    day, bars = grouped_daily(s, as_of)
+    live = day == latest_day  # the snapshot is only valid for the latest session
+    print(f"Pricing date {day}; option data: {'live snapshot' if live else 'point-in-time'}")
+
+    # DTE is counted from the date you'd actually trade (next weekday if weekend).
+    trade_date = today if live else day
+    while trade_date.weekday() >= 5:
+        trade_date += timedelta(days=1)
+    exp_lo = str(trade_date + timedelta(days=cfg.min_dte))
+    exp_hi = str(trade_date + timedelta(days=cfg.max_dte))
+
+    # 1. Universe ------------------------------------------------------------
+    cs = common_stock_tickers(s)
+    u = bars[bars["ticker"].isin(cs) & (bars["close"] >= cfg.min_price)].copy()
+    u = u[u["volume"] * u["vwap"].fillna(u["close"]) >= cfg.min_adv_usd / 3]  # loose 1-day cut
+    if cfg.tickers:
+        u = u[u["ticker"].isin(cfg.tickers)]
+    print(f"Universe: {len(cs):,} common stocks -> {len(u):,} above ${cfg.min_price:.0f} with volume")
+
+    # 2. Quality -------------------------------------------------------------
+    stats = pd.DataFrame(parallel_map(
+        lambda t: stock_stats(s, t, day), u["ticker"].tolist(), cfg.workers, "price history"))
+    u = u.merge(stats, on="ticker", how="left").dropna(subset=["sma200"])
+    u["pct_vs_sma200"] = u["close"] / u["sma200"] - 1
+    u["drawdown_52w"] = 1 - u["close"] / u["high_52w"]
+    keep = (u["adv20_usd"] >= cfg.min_adv_usd) & (u["drawdown_52w"] <= cfg.max_drawdown_52w)
+    if cfg.require_uptrend:
+        keep &= u["close"] > u["sma200"]
+    u = u[keep].copy()
+    print(f"After liquidity / trend / drawdown: {len(u):,}")
+
+    caps = parallel_map(lambda t: market_cap(s, t), u["ticker"].tolist(), cfg.workers, "market caps")
+    caps_df = pd.DataFrame(caps, columns=["ticker", "market_cap", "industry"])
+    u = u.merge(caps_df, on="ticker", how="left")
+    u = u[u["market_cap"].fillna(0) >= cfg.min_market_cap].copy()
+    print(f"After market cap >= ${cfg.min_market_cap / 1e9:.0f}B: {len(u):,} underlyings")
+    if u.empty:
+        return pd.DataFrame()
+
+    # 3. Options -------------------------------------------------------------
+    spot = dict(zip(u["ticker"], u["close"]))
+    if live:
+        fetch = lambda t: snapshot_puts(s, t, spot[t], cfg, exp_lo, exp_hi)  # noqa: E731
+    else:
+        fetch = lambda t: historical_puts(s, t, spot[t], cfg, exp_lo, exp_hi, day)  # noqa: E731
+    chains = parallel_map(fetch, list(spot), cfg.workers, "option chains")
+    df = pd.DataFrame([row for chain in chains for row in chain])
+    if df.empty:
+        print("No option contracts returned.")
+        return df
+    print(f"Put contracts in window: {len(df):,}")
+
+    # 4. Metrics -------------------------------------------------------------
+    num = ["strike_price", "underlying_price", "last", "volume", "bid", "ask",
+           "open_interest", "delta", "implied_volatility"]
+    df[num] = df[num].apply(pd.to_numeric, errors="coerce")
+    df["expiration_date"] = pd.to_datetime(df["expiration_date"])
+    df["dte"] = (df["expiration_date"] - pd.Timestamp(trade_date)).dt.days
+
+    has_quote = (df["bid"] > 0) & (df["ask"] >= df["bid"])
+    df["mid"] = np.where(has_quote, (df["bid"] + df["ask"]) / 2, np.nan)
+    df["spread_pct"] = np.where(has_quote, (df["ask"] - df["bid"]) / df["mid"], np.nan)
+    # Conservative premium: the bid when quoted, else the last trade.
+    df["premium"] = np.where(has_quote, df["bid"], df["last"])
+    df["premium_source"] = np.where(has_quote, "bid", "last_trade")
+    df["last_trade_et"] = pd.to_datetime(df["last_trade_ns"], unit="ns", utc=True).dt.tz_convert(NY)
+    # A last trade from an earlier session is stale: the stock has moved since.
+    df["fresh_price"] = has_quote | (df["last_trade_et"].dt.date == day)
+    # Adjusted contracts (after spinoffs, special dividends, mergers) get a new
+    # root such as HON2 and deliver something other than 100 shares; their
+    # prices are meaningless against today's stock price.
+    root = df["ticker"].str[2:-15]
+    df["standard"] = root == df["underlying_ticker"].str.replace(".", "", regex=False)
+
+    df["collateral"] = df["strike_price"] * 100
+    df["breakeven"] = df["strike_price"] - df["premium"]
+    df["cushion_pct"] = 1 - df["strike_price"] / df["underlying_price"]       # how far OTM
+    df["breakeven_cushion_pct"] = 1 - df["breakeven"] / df["underlying_price"]
+    df["period_return"] = df["premium"] / df["breakeven"]                      # on cash at risk
+    df["annual_return"] = df["period_return"] * 365 / df["dte"]
+    df["prob_otm_approx"] = 1 + df["delta"]
+    df = df.merge(u[["ticker", "market_cap", "industry", "adv20_usd", "sma200", "pct_vs_sma200",
+                     "drawdown_52w", "hv30"]].rename(columns={"ticker": "underlying_ticker"}),
+                  on="underlying_ticker", how="left")
+    df["iv_hv_ratio"] = df["implied_volatility"] / df["hv30"]  # >1: options rich vs realized
+
+    # 5. Filters -------------------------------------------------------------
+    n0 = len(df)
+    # Open interest isn't available point-in-time, so only filter it live.
+    oi_ok = df["open_interest"] >= cfg.min_open_interest if live else True
+    df = df[
+        df["standard"]
+        & df["fresh_price"]
+        & df["delta"].between(cfg.delta_min, cfg.delta_max)
+        & (df["premium"] > 0)
+        & (df["volume"].fillna(0) >= cfg.min_volume)
+        & oi_ok
+        & (df["spread_pct"].isna() | (df["spread_pct"] <= cfg.max_spread_pct))
+        & df["annual_return"].between(cfg.min_annual_return, cfg.max_annual_return)
+        & (df["collateral"] <= cfg.max_collateral)
+    ].copy()
+    print(f"Contract filters: {n0:,} -> {len(df):,}")
+    if df.empty:
+        return df
+
+    # Earnings inside the trade window: the main event risk for short puts.
+    names = set(df["underlying_ticker"])
+    earnings = next_earnings_nasdaq(names, trade_date, df["expiration_date"].max().date())
+    df["next_earnings"] = pd.to_datetime(df["underlying_ticker"].map(earnings))
+    if earnings:
+        df["covers_earnings"] = np.where(
+            df["next_earnings"].notna() & (df["next_earnings"] <= df["expiration_date"]), "Y", "N")
+    else:
+        df["covers_earnings"] = "unknown"
+    if cfg.exclude_earnings:
+        df = df[df["covers_earnings"] != "Y"]
+
+    return df.sort_values("annual_return", ascending=False)
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    d = Settings()
+    p.add_argument("--as-of", help="YYYY-MM-DD; default latest session (live snapshot)")
+    p.add_argument("--min-dte", type=int, default=d.min_dte)
+    p.add_argument("--max-dte", type=int, default=d.max_dte)
+    p.add_argument("--min-price", type=float, default=d.min_price)
+    p.add_argument("--min-market-cap", type=float, default=d.min_market_cap)
+    p.add_argument("--min-adv", type=float, default=d.min_adv_usd, help="20d avg dollar volume")
+    p.add_argument("--max-collateral", type=float, default=d.max_collateral)
+    p.add_argument("--delta", type=float, nargs=2, default=[d.delta_min, d.delta_max],
+                   metavar=("MIN", "MAX"), help="e.g. --delta -0.30 -0.15")
+    p.add_argument("--min-oi", type=int, default=d.min_open_interest)
+    p.add_argument("--min-annual-return", type=float, default=d.min_annual_return)
+    p.add_argument("--no-trend-filter", action="store_true", help="allow names below 200d SMA")
+    p.add_argument("--exclude-earnings", action="store_true")
+    p.add_argument("--tickers", help="comma-separated watchlist")
+    p.add_argument("--workers", type=int, default=d.workers)
+    p.add_argument("--out-dir", default=d.out_dir)
+    a = p.parse_args()
+
+    cfg = Settings(
+        as_of=a.as_of, min_dte=a.min_dte, max_dte=a.max_dte, min_price=a.min_price,
+        min_market_cap=a.min_market_cap, min_adv_usd=a.min_adv, max_collateral=a.max_collateral,
+        delta_min=min(a.delta), delta_max=max(a.delta), min_open_interest=a.min_oi,
+        min_annual_return=a.min_annual_return, require_uptrend=not a.no_trend_filter,
+        exclude_earnings=a.exclude_earnings, workers=a.workers, out_dir=a.out_dir,
+        tickers=[t.strip().upper() for t in a.tickers.split(",")] if a.tickers else None,
+    )
+    df = scan(cfg)
+    if df.empty:
+        return
+
+    cols = ["underlying_ticker", "ticker", "expiration_date", "dte", "strike_price",
+            "underlying_price", "premium", "premium_source", "last_trade_et", "delta",
+            "prob_otm_approx", "implied_volatility", "hv30", "iv_hv_ratio", "cushion_pct",
+            "breakeven", "breakeven_cushion_pct", "period_return", "annual_return",
+            "collateral", "open_interest", "volume", "bid", "ask", "spread_pct",
+            "covers_earnings", "next_earnings", "market_cap", "industry", "adv20_usd",
+            "pct_vs_sma200", "drawdown_52w"]
+    df = df[cols]
+    out = Path(cfg.out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    stamp = cfg.as_of or datetime.now(NY).strftime("%Y-%m-%d")
+    df.to_csv(out / f"put_scan_{stamp}.csv", index=False)
+
+    best = df.drop_duplicates("underlying_ticker")  # already sorted by annual_return
+    best.to_csv(out / f"put_scan_{stamp}_best.csv", index=False)
+    print(f"\nSaved {len(df):,} contracts ({len(best):,} stocks) to {out}/put_scan_{stamp}*.csv\n")
+
+    show = best.head(25).copy()
+    for c in ["cushion_pct", "annual_return", "prob_otm_approx"]:
+        show[c] = (show[c] * 100).round(1)
+    show["expiration_date"] = show["expiration_date"].dt.strftime("%Y-%m-%d")
+    print(show[["underlying_ticker", "expiration_date", "dte", "strike_price", "underlying_price",
+                "premium", "delta", "cushion_pct", "annual_return", "iv_hv_ratio",
+                "covers_earnings"]].round(2).to_string(index=False))
+
+
+if __name__ == "__main__":
+    main()
