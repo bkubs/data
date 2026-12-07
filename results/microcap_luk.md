@@ -215,3 +215,54 @@ Same entries as the base rules (12,762); only the exits change. Exploratory: the
   - Real exits sit far below that ceiling. A rule either keeps the 23% win rate with small wins, or catches the big winners with a much lower win rate. None here gets both.
 
 Luk's reported combination (23% winners averaging +15%) therefore needs entries with more runners than these mechanical setups find. The likely source is his choice of names and themes. Exit rules alone cannot supply it.
+
+## Stock selection: concentration, CVNA and hot themes
+
+### Concentration (replica, base rules, R summed over all signals)
+
+Luk 2025 as reported: about 10 trades = +220R of about +300R net, from about ten themes.
+
+| year | trades | net R (sum) | top 10 trades R | rest R | top 10 |
+|---|---|---|---|---|---|
+| 2017 | 769 | -189.4 | 146.9 | -336.2 | ANAB +40R, TREE +24R, CC +14R, UCTT +13R, WTW +11R, UCTT +10R, GBT +10R, TSRO +9R, CAR +9R, PCRX +8R |
+| 2018 | 991 | -78 | 244.4 | -322.4 | FMI +52R, WLL +33R, AMD +26R, AMD +23R, MULE +21R, ENDP +21R, CHGG +18R, RGNX +17R, AMD +17R, RUN +15R |
+| 2019 | 905 | -201.9 | 140.9 | -342.8 | ARWR +22R, CRSP +21R, ARWR +18R, ENPH +16R, STMP +13R, TGTX +11R, IOVA +11R, TWLO +10R, MDR +10R, TEAM +9R |
+| 2020 | 1324 | 512.2 | 355.9 | 156.3 | OSTK +85R, SPCE +45R, LVGO +41R, PACB +36R, RIOT +29R, LVGO +27R, LVGO +25R, LVGO +25R, FSLY +23R, QDEL +20R |
+| 2021 | 1526 | -44.6 | 277.4 | -322 | AMC +89R, AMC +33R, SAVA +28R, MRNA +26R, DNMR +21R, OEG +20R, DVAX +19R, MARA +15R, AFRM +14R, MOSY +13R |
+| 2022 | 1443 | -347.7 | 131.1 | -478.8 | PTEN +21R, X +18R, TRQ +17R, TELL +14R, ATGE +13R, WTI +11R, ARCH +10R, COWN +9R, HP +9R, RYTM +9R |
+| 2023 | 1121 | -189.6 | 165.5 | -355.1 | CVNA +27R, MORF +22R, XP +20R, RYTM +17R, IMGN +14R, USM +14R, RIG +14R, STNE +13R, TGTX +13R, M +12R |
+| 2024 | 1393 | -168.6 | 300.3 | -468.9 | ASTS +56R, VKTX +46R, ASTS +41R, RKLB +33R, CVNA +27R, MSTR +23R, IONQ +22R, APP +20R, SOFI +16R, ARQT +15R |
+| 2025 | 1535 | 236.6 | 318 | -81.4 | VICR +79R, IREN +47R, HOOD +30R, CDE +29R, PGY +28R, CAR +23R, AEVA +22R, BE +21R, QS +20R, REZI +19R |
+| 2026 | 1755 | -207.2 | 245.8 | -453 | VSH +38R, PENG +30R, AAOI +28R, AAOI +23R, WOLF +23R, SNDK +23R, NKTR +22R, DELL +21R, AXGN +21R, BB +18R |
+
+### CVNA in the replica (Luk reported a +80% CVNA trade in 2024)
+
+| y | trades | win % | net R (sum) | best trade % |
+|---|---|---|---|---|
+| 2018 | 9 | 11 | -7.2 | 2.1 |
+| 2019 | 20 | 35 | 4.9 | 10 |
+| 2020 | 1 | 100 | 0.9 | 1.9 |
+| 2023 | 17 | 41 | 23.8 | 42.2 |
+| 2024 | 15 | 33 | 27.6 | 34 |
+| 2025 | 3 | 0 | -2.5 | -0.5 |
+
+### Hot-theme filter (SIC coverage of leaders: 52%)
+
+| industry group (3-digit SIC) on t-1 | trades | win % | avg win % | R / trade | 2017-2020 | 2021-2023 | 2024-2026 |
+|---|---|---|---|---|---|---|---|
+| no SIC code | 6362 | 23.9 | 5.9 | -0.07 | 0.014 | -0.236 | -0.007 |
+| 1-2 leaders in industry | 3318 | 23.8 | 8.6 | 0.036 | 0.153 | 0.007 | -0.039 |
+| >= 3 leaders (hot theme) | 3082 | 22.6 | 8.6 | -0.115 | -0.162 | -0.122 | -0.069 |
+| >= 5 leaders | 2328 | 22.9 | 8 | -0.125 | -0.14 | -0.079 | -0.153 |
+
+Most frequent hot industry groups: SIC 283 (1912 trades: AKRX, LCI, VXRT, BMRA, ARQL, ABEO); SIC 737 (320 trades: RCAT, AIFF, AVID, INOD, DDD, EGHT); SIC 131 (257 trades: SWN, ESTE, CRK, TELL, MXC, PVAC); SIC 367 (179 trades: AMD, MVIS, KOPN, LSCC, MOSY, WOLF); SIC 619 (102 trades: SLNH, CLSK, WULF, BTCS, CYPH, CD); SIC 384 (76 trades: AXGN, ZYXI, AHPI, TRXC, MBOT, APT); SIC 369 (63 trades: SUNW, BLNK, PPSI, POLA, MVST, EOSE); SIC 138 (51 trades: OII, ESV, VAL, ENSV, RES, SPN)
+
+
+**Reading (stock selection).**
+- **The mechanical screen finds the same kind of big winners.**
+  - In 2024 its top trades were ASTS, VKTX, RKLB, CVNA, MSTR, IONQ and APP; in 2025, VICR, IREN, HOOD and CDE.
+  - Its top 10 trades each year add +130R to +356R, about what Luk reportedly made from his top 10 in 2025 (+220R).
+- **CVNA** was traded profitably in 2023 (+24R) and 2024 (+28R). The best single trade was +42% (2023) and +34% (2024), against Luk's reported +80% CVNA trade in 2024. The difference is in holding the move, not in finding the stock.
+- **The gap is in all the other trades.** Outside its top 10, the replica loses 320 to 480R a year (except 2020 and 2025). Luk's remaining trades reportedly added about +80R in 2025.
+- **2025 across all signals:** the replica summed to +237R, close to his reported +300R. A single account cannot take every signal, though, and which ones it takes decided the year (see the luck table above).
+- **SIC-based hot-theme filter:** it did not help (-0.115R a trade). It is dominated by drug makers (SIC 283, -0.19R over 1,919 trades), where many stocks are always momentum leaders for event-driven reasons. Excluding them (exploratory) gives +0.31R in 2024-26 but -0.20R and -0.18R in the earlier periods. That hints that themes mattered in exactly his years, but it is chosen after the fact and SIC codes are a poor measure of themes.
