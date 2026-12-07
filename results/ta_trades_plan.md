@@ -28,3 +28,12 @@ test period is not fully independent for this hypothesis family.
 52-week lows: the hold-rate result is already in ta_levels.md (support excess +1.7 /
 +2.0 points, t 1.3 / 1.3: not significant); reported again here with a breakdown and as
 the L52 trades above.
+
+## Correction made after the first explore run (bias fix, not tuning)
+The planned market-neutral proxy (universe close-to-close from the day before entry) put
+the market's overnight move into the benchmark for trades entered at the open or
+intraday. On gap-down days the whole market usually gaps down too, which made the
+market-neutral result look far better than it was (and the 52-week-high shorts likewise).
+Fixed: open/intraday entries are benchmarked from the entry day's open (universe
+open->close that day, then close->close to the exit); close entries from that close.
+Intraday limit fills happen after the open, so their benchmark is still approximate.

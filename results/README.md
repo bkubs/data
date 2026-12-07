@@ -500,3 +500,30 @@ Overall: the only things better than random are (a) recent HIGHS acting as resis
 (20-day, 52-week, intraday R1; +1 to +5 points of hold probability) and (b) gap-downs
 filling more often than equally large continuations. Lows don't act as support, round
 numbers and Fibonacci levels are random, and no signal indicator beats the market.
+
+## Trading the level effects (plan `ta_trades_plan.md`): `ta_trades_explore.md`, `ta_trades_validate.md`
+
+Same 1,410 securities, 10 bp per side, one trade per ticker per rule per 10 days,
+market-neutral = minus the equal-weight universe from the entry time (bias fix noted in
+the plan: the first version measured the hedge from the prior close, which flattered
+open/intraday entries on market-wide gap days).
+
+| rule | explore net / mkt-neutral (t) | validate net / mkt-neutral (t) | win rate | verdict |
+|---|---|---|---|---|
+| short at the 52-week high (limit at the level) | -31 / -4 bp (0.0) | -2 / +12 (1.1) | 35-39% | fail |
+| short after a close back below the 52-week high | -47 / -21 (-1.2) | -11 / -19 (-1.8) | 37-43% | fail |
+| **buy at the 52-week low (limit at the level)** | -69 / **+47** (1.5) | +17 / **+38** (2.4) | 31-36% | fail (explore t < 2); only rule positive in both |
+| buy after a close back above the 52-week low | -126 / -40 (-0.4) | +42 / -11 (0.8) | 34-45% | fail |
+| buy gap-down at open, sell at prior close or day 5 | -27 / -22 (-4.8) | -19 / -25 (-6.6) | **72-74%** | fail |
+| same with a mirror stop | -29 / -32 (-8.6) | -27 / -36 (-7.2) | 47% | fail |
+
+- The 52-week-high resistance effect (+4-5 points of "holding" probability) is too small
+  to pay for being short a stock making new highs: about half the trades get stopped out
+  and the rest earn little.
+- Gap-down fills: wins 72-74% of the time and still loses; gains are capped at the gap,
+  losses are not. Significantly negative in both periods.
+- 52-week lows: as levels they do NOT hold better than random (hold rate +1.7 / +2.0
+  points vs. placebos, t 1.3 in `ta_levels.md`). Buying at the level with a limit order
+  is the one rule positive in both periods, market-neutral, but only significant in
+  validation; intraday fills make its hedge timing approximate. Not a pass.
+- Nothing passed, so the 2024-26 test period was not used.
