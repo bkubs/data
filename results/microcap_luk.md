@@ -164,3 +164,54 @@ $13k cash account, 0.5% risk, on those subsets (selected with hindsight, so an u
 | 2025 only, 1% risk, 2x margin | 300 | -37.2 | -63.3 | -4.1 | 44.9 | -82.2 | 7.7 |
 | 2024 only, 0.5% risk, 2x margin | 300 | -44.9 | -59.3 | -27.9 | 1.3 | -71.1 | 0.3 |
 | 2017-2026, 0.5% risk, 2x margin | 300 | -22.8 | -22.9 | -22.8 | -22.6 | -22.9 | 0 |
+
+## Exits: can the average winner be doubled?
+
+Same entries as the base rules (12,762); only the exits change. Exploratory: the best row is chosen after seeing the data. Net of 0.1% slippage per side; account = $13k cash, 0.5% risk, with commission.
+
+### How far the entries ran before their original stop (within 60 sessions)
+
+| period | entries | reach 1R % | reach 2R % | reach 3R % | reach 5R % | reach 10R % | reach +15% % | reach +30% % | median best gain % |
+|---|---|---|---|---|---|---|---|---|---|
+| 2017-2020 | 3989 | 52.1 | 35.3 | 27.7 | 19.4 | 11 | 13.4 | 7.1 | 1.9 |
+| 2021-2023 | 4090 | 50.3 | 34.7 | 25.8 | 16.7 | 9 | 14.4 | 7.3 | 2.3 |
+| 2024-2026 | 4683 | 49.2 | 32.4 | 24.9 | 16.5 | 9.1 | 14.2 | 8.3 | 2.2 |
+| 2017-2026 | 12762 | 50.4 | 34 | 26 | 17.5 | 9.7 | 14 | 7.6 | 2.1 |
+
+### Exit grid (sorted by R per trade; period columns are R per trade)
+
+| partials | trail | same-day cut | win % | avg win % | avg loss % | R / trade | 2017-2020 | 2021-2023 | 2024-2026 | account CAGR % | account MaxDD % |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| none | 50 EMA | yes | 6 | 39 | -2.54 | -0.004 | 0.399 | -0.517 | 0.1 | 2.3 | -66.2 |
+| none | 50 EMA | no | 6.7 | 39.4 | -2.88 | -0.016 | 0.479 | -0.563 | 0.04 | 3.7 | -61.7 |
+| none | 21 EMA | yes | 9.2 | 24.3 | -2.49 | -0.022 | 0.2 | -0.329 | 0.057 | -10.6 | -81.1 |
+| 1/3 @3R | 50 EMA | yes | 23.1 | 7.9 | -2.45 | -0.023 | 0.196 | -0.324 | 0.053 | -8.9 | -74 |
+| 1/3 @3R | 21 EMA | yes | 23.2 | 7.9 | -2.45 | -0.035 | 0.089 | -0.233 | 0.032 | -8.9 | -71.7 |
+| 1/2 @3R | 50 EMA | yes | 23.4 | 7.6 | -2.44 | -0.039 | 0.137 | -0.264 | 0.008 | -10.3 | -78.8 |
+| 1/3 @3R | 21 EMA | no | 25.4 | 8.1 | -2.84 | -0.041 | 0.117 | -0.238 | -0.003 | -7.6 | -73.1 |
+| 1/3 @2R | 50 EMA | yes | 30 | 5.3 | -2.43 | -0.042 | 0.142 | -0.289 | 0.017 | -15.1 | -87.8 |
+| none | 9 EMA | yes | 14 | 13.8 | -2.32 | -0.046 | 0.033 | -0.191 | 0.013 | -18.5 | -91.2 |
+| 1/3 @2R | 21 EMA | yes | 30.1 | 5.3 | -2.43 | -0.046 | 0.053 | -0.211 | 0.014 | -16 | -88.4 |
+| 1/2 @3R | 21 EMA | yes | 23.5 | 7.6 | -2.43 | -0.048 | 0.056 | -0.195 | -0.007 | -12.9 | -82.2 |
+| 1/3 @3R | 9 EMA | yes | 23.5 | 7.3 | -2.35 | -0.053 | 0.011 | -0.142 | -0.03 | -15.8 | -86.1 |
+| 1/4 @3R, 6R, 10R | 50 EMA | yes | 23.2 | 7.6 | -2.42 | -0.055 | 0.079 | -0.196 | -0.048 | -14.9 | -82.2 |
+| 1/2 @2R | 50 EMA | yes | 30.5 | 5.1 | -2.42 | -0.057 | 0.085 | -0.236 | -0.021 | -15.1 | -86.5 |
+| 1/3 @2R | 9 EMA | yes | 30.2 | 5 | -2.35 | -0.059 | -0.012 | -0.14 | -0.028 | -17.8 | -90.7 |
+| 1/2 @2R | 21 EMA | yes | 30.6 | 5.1 | -2.41 | -0.06 | 0.019 | -0.178 | -0.024 | -17.7 | -87.6 |
+| 1/2 @3R | 9 EMA | yes | 23.8 | 7.1 | -2.35 | -0.06 | -0.002 | -0.126 | -0.052 | -18.9 | -89.1 |
+| 1/4 @3R, 6R, 10R | 21 EMA | yes | 23.2 | 7.5 | -2.42 | -0.063 | 0.032 | -0.162 | -0.057 | -17.2 | -84.8 |
+| 1/4 @3R, 6R, 10R | 9 EMA | yes | 23.5 | 7.2 | -2.34 | -0.064 | 0.002 | -0.112 | -0.079 | -20.3 | -89.6 |
+| 1/3 @2R + 1/3 @4R | 50 EMA | yes | 30.5 | 5 | -2.4 | -0.067 | 0.045 | -0.19 | -0.055 | -16.7 | -86.1 |
+| 1/2 @2R | 9 EMA | yes | 30.6 | 4.9 | -2.35 | -0.069 | -0.03 | -0.124 | -0.055 | -21.5 | -91.1 |
+| 1/3 @2R + 1/3 @4R | 21 EMA | yes | 30.5 | 5 | -2.4 | -0.069 | 0 | -0.151 | -0.057 | -17.8 | -86.8 |
+| 1/3 @2R + 1/3 @4R | 9 EMA | yes | 30.5 | 4.9 | -2.35 | -0.075 | -0.033 | -0.114 | -0.076 | -21.6 | -91.2 |
+
+**Reading (exits).** Better exits do not close the gap. Across the 23 exit schemes, R per trade ranges from -0.075 to -0.004, and none is positive in all three periods.
+- **Partial profits at +2R or +3R work against the goal.** Each partial plus the move to break-even turns many trades into small wins. That lifts the win rate to 23-30% but holds the average win at 5-8%.
+- **Letting winners run** (no partials, trail on the 50-day EMA) does produce big winners, averaging +39%. But only 6% of trades win, and the result is about break-even: +0.40R in 2017-20, -0.52R in 2021-23, +0.10R in 2024-26. The account makes +2.3% a year with a 66% drawdown.
+- **The price paths fix the trade-off.**
+  - About half the entries never get 1R ahead before the original stop, and only 14% ever reach +15%.
+  - Selling every trade at its exact high (impossible) would give the best 23% of trades an average of +39%.
+  - Real exits sit far below that ceiling. A rule either keeps the 23% win rate with small wins, or catches the big winners with a much lower win rate. None here gets both.
+
+Luk's reported combination (23% winners averaging +15%) therefore needs entries with more runners than these mechanical setups find. The likely source is his choice of names and themes. Exit rules alone cannot supply it.

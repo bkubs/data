@@ -272,3 +272,4 @@ The earlier long-side reports predate this audit, so their already-negative resu
 - **Result:** -0.05R a trade net (t -3.9); a $13k account loses 16% a year from 2017 to 2026, against SPY +12.6% and QQQ +18.7%.
 - **Best years:** 2020 and 2025.
 - **Luck:** with identical rules, 2025 outcomes ranged from -65% to +29% depending only on which signals were taken.
+- **Exit study (`luk_exits.py`):** 23 exit schemes tested, from partial sales at 2-3R to no partials with a 50-EMA trail. None is positive in all three periods. Only 14% of entries ever reach +15%, so the average-winner gap comes from the entries, not the exits.
