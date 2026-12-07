@@ -453,3 +453,50 @@ ADRs, ...), 2017-12 .. 2026-11. A touch = approach the SMA from one side (prior 
   second half, about the same as everyone else.
 - High hold rates in some names (HYG, JNK, HYS, LDUR, EEMV) reflect low volatility: they
   hold just as often at the placebo levels.
+
+## Technical-indicator batch vs. random (plan `ta_plan.md`): `ta_levels.md`, `ta_pivots.md`, `ta_signals_*.md`
+
+Same 1,410 securities (> $50, ADV >= $5M). Levels: touch-and-hold vs. placebo levels,
+first with price-offset placebos, then with **distance-matched** placebos (the same
+stock's level-to-prior-close distance from 5/10/20 days earlier), which removed several
+artifacts. "Better than random" = excess > 0, t >= 3 on monthly clusters, both halves.
+
+| level | excess hold rate (offset placebos) | excess (distance-matched / mirror) | verdict |
+|---|---|---|---|
+| Round numbers ($10/$50/$100) | -0.2 / +0.2 pts | n/a | random |
+| Fibonacci 38.2 / 50 / 61.8% | -1.2 .. +1.5 pts, mixed signs | n/a | random (fewer significant names than chance) |
+| Prior day high / low | +8.4 / +6.2 (t 8.9 / 7.2) | +1.8 / +2.1 (t 1.9 / 2.6) | artifact, fails |
+| 20-day low / 52-week low (support) | -0.2 / +1.7 | -0.1 / +2.0 (t < 1.3) | random |
+| **20-day high (resistance)** | +4.5 (t 7.2) | **+3.0 (t 3.5)** | **better than random** |
+| **52-week high (resistance)** | +4.0 (t 5.4) | **+4.8 (t 4.9)** | **better than random** |
+| Pivot P / S1 (intraday, 5-min) | +0.9 / +1.7 | +0.2 / +0.5 | random |
+| **Pivot R1 (intraday resistance)** | +1.9 (t 8.1) | **+1.0 (t 5.0)** | better than random, tiny |
+| Gap fill, gap up | +3.7 (vs. no-gap days) | -0.6 vs. mirror level, same day | random |
+| **Gap fill, gap down** | +7.3 (t 8.3) | **+8.5 vs. mirror (t 5.1)** | **better than random** |
+
+Per-security screens: no individual-security effects beyond chance except a handful for
+prior-day and 20-day levels; persistence across halves ~0 (0.00-0.16).
+
+Signals (net excess per trade vs. same-day universe, 10 bp per side):
+
+| signal | explore 2017-21: net bp (t) | validate 2022-23: net bp (t) |
+|---|---|---|
+| RSI(2) < 10 in uptrend (long 5d) | -12.6 (-1.0) | -25.2 (-1.9) |
+| close below lower Bollinger band (long 5d) | +0.1 (0.9) | -15.7 (-0.6) |
+| 3 down days (long 5d) | -11.0 (-1.6) | -12.3 (-1.6) |
+| MACD bullish / bearish cross (20d) | -14.6 (-1.2) / -19.8 (-2.0) | -30.1 (-2.3) / -10.9 (-0.8) |
+| stochastic cross up through 20 (5d) | -27.4 (-2.4) | -29.0 (-4.3) |
+| bullish / bearish engulfing (5d) | -9.6 (-1.4) / -20.5 (-3.3) | -30.4 (-5.5) / -30.5 (-5.3) |
+| hammer / shooting star (5d) | -20.1 (-3.1) / -19.2 (-3.9) | -3.9 (-0.2) / -21.4 (-2.3) |
+| doji (bigger move than usual?) | -0.6 (-0.1) | -0.7 (0.0) |
+| inverse / regular head & shoulders (20d) | -60.0 (-3.2) / +2.7 (-0.1) | -27.2 (0.0) / -41.6 (-0.3) |
+| double bottom / double top (20d) | -21.0 (-1.4) / -38.0 (-1.6) | -18.0 (-0.6) / -32.0 (-1.4) |
+
+**No signal passes**; most are negative after costs, and the bearish candlestick
+"sell" signals are significantly wrong-way (the stocks outperform afterwards:
+short-term reversal). The 2024-26 test period was not used.
+
+Overall: the only things better than random are (a) recent HIGHS acting as resistance
+(20-day, 52-week, intraday R1; +1 to +5 points of hold probability) and (b) gap-downs
+filling more often than equally large continuations. Lows don't act as support, round
+numbers and Fibonacci levels are random, and no signal indicator beats the market.

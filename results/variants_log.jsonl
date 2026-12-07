@@ -26,3 +26,7 @@
 {"ts": "2026-12-06T23:56:33", "study": "trend_etf", "period": "validate", "rules": ["SMA200", "X50_200", "M10", "TSMOM12", "DONCH55_20"], "etfs": ["SPY", "QQQ", "IWM", "DIA", "EFA", "EEM", "TLT", "IEF", "GLD", "XLB", "XLE", "XLF", "XLI", "XLK", "XLP", "XLU", "XLV", "XLY"]}
 {"ts": "2026-12-06T23:56:50", "study": "trend_stocks", "period": "validate", "rules": ["ABOVE200", "HIGH52"]}
 {"ts": "2026-12-07T00:06:33", "study": "sma_respect", "smas": [50, 100, 200], "offsets": [0.0, -0.04, -0.03, -0.02, 0.02, 0.03, 0.04], "hold_days": 5}
+{"ts": "2026-12-07T00:15:58", "study": "ta_levels", "families": ["ROUND", "HIGH52_LOW52", "SWING20", "PRIORDAY", "FIB", "GAPFILL"]}
+{"ts": "2026-12-07T00:24:36", "study": "ta_pivots", "levels": [["P", "support"], ["P", "resistance"], ["S1", "support"], ["R1", "resistance"]], "offsets": [0.0, 0.005, -0.005, 0.0075, -0.0075, 0.01, -0.01]}
+{"ts": "2026-12-07T00:26:34", "study": "ta_signals", "period": "explore", "signals": ["RSI2_LT10_UPTREND", "BOLLINGER_LOWER", "DOWN3", "MACD_BULL_CROSS", "MACD_BEAR_CROSS", "STOCH_CROSS_UP20", "BULL_ENGULFING", "BEAR_ENGULFING", "HAMMER", "SHOOTING_STAR", "DOJI_ABS", "INV_HEAD_SHOULDERS", "HEAD_SHOULDERS", "DOUBLE_BOTTOM", "DOUBLE_TOP"]}
+{"ts": "2026-12-07T00:26:56", "study": "ta_signals", "period": "validate", "signals": ["RSI2_LT10_UPTREND", "BOLLINGER_LOWER", "DOWN3", "MACD_BULL_CROSS", "MACD_BEAR_CROSS", "STOCH_CROSS_UP20", "BULL_ENGULFING", "BEAR_ENGULFING", "HAMMER", "SHOOTING_STAR", "DOJI_ABS", "INV_HEAD_SHOULDERS", "HEAD_SHOULDERS", "DOUBLE_BOTTOM", "DOUBLE_TOP"]}
