@@ -265,3 +265,10 @@ The earlier long-side reports predate this audit, so their already-negative resu
 - **Follow-ups (`gapgo_pm.py`, `gapgo_spike.py`):**
   - **Pre-market-only entries** with stops at the prior one-minute bar's low lose too.
   - **Spike test:** an extra 134k-day download adds stocks that spiked pre-market and faded before 9:30. Spikes (>= 10% in 5 minutes) had a small gross continuation edge in 2017-20, but since 2021 they fade. In 2024-26 the median move from the spike to 9:29 is -12%. Every entry style loses net of costs.
+
+**Martin Luk-style momentum swing trading** (`mdata/microcap/luk.py`, `luk_sim.py`, `luk_explore.py`, `luk_luck.py`; report `results/microcap_luk.md`).
+- **Rules:** first pullbacks to rising 9/21 EMAs and tight-range breakouts in top-3% momentum leaders; entries on one-minute bars above the opening-range high, stop at the low of the day, 0.5% risk, 1/3 sold at +3R, the rest trailed on the 9 EMA.
+- **Win/loss profile:** reproduces his reported 23% win rate and small losses, but with half his average winner (+7% vs +15%).
+- **Result:** -0.05R a trade net (t -3.9); a $13k account loses 16% a year from 2017 to 2026, against SPY +12.6% and QQQ +18.7%.
+- **Best years:** 2020 and 2025.
+- **Luck:** with identical rules, 2025 outcomes ranged from -65% to +29% depending only on which signals were taken.
