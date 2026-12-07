@@ -24,7 +24,7 @@ bid/ask in your broker before placing an order.
 Usage:
     python scripts/put_scan.py                       # latest session
     python scripts/put_scan.py --as-of 2026-11-20    # point-in-time
-    python scripts/put_scan.py --tickers AAPL,MSFT,JPM --no-trend-filter
+    python scripts/put_scan.py --tickers AAPL,MSFT,JPM --exclude-earnings
 """
 from __future__ import annotations
 
@@ -66,8 +66,6 @@ class Settings:
     min_price: float = 50.0
     min_adv_usd: float = 50e6          # 20-day average dollar volume
     min_market_cap: float = 10e9
-    require_uptrend: bool = True       # close above 200-day SMA
-    max_drawdown_52w: float = 0.35     # skip names >35% below 52-week high
     max_collateral: float = 30_000.0   # strike * 100 (was "strike <= 300")
 
     # Contract filters
@@ -79,6 +77,7 @@ class Settings:
     min_annual_return: float = 0.10    # premium / (strike - premium), annualized
     max_annual_return: float = 1.00    # above this the market sees something you don't
     exclude_earnings: bool = False     # True drops trades that span earnings
+    fetch_earnings: bool = True        # False skips the Nasdaq calendar
 
     tickers: list[str] | None = None   # restrict to a watchlist
     risk_free_rate: float = 0.04
@@ -322,7 +321,11 @@ def next_earnings_nasdaq(tickers: set[str], start: date, end: date) -> dict[str,
     """First earnings date in [start, end] per ticker. Only weekdays up to the
     last expiration are scanned: later dates can't fall inside the trade."""
     url = "https://api.nasdaq.com/api/calendar/earnings"
-    headers = {"User-Agent": "Mozilla/5.0", "Accept": "application/json"}
+    # Nasdaq's API stalls or refuses requests without a full browser User-Agent.
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+        "Accept": "application/json",
+    }
     found: dict[str, str] = {}
     day, failures = start, 0
     while day <= end and len(found) < len(tickers):
@@ -379,11 +382,10 @@ def scan(cfg: Settings) -> pd.DataFrame:
     u = u.merge(stats, on="ticker", how="left").dropna(subset=["sma200"])
     u["pct_vs_sma200"] = u["close"] / u["sma200"] - 1
     u["drawdown_52w"] = 1 - u["close"] / u["high_52w"]
-    keep = (u["adv20_usd"] >= cfg.min_adv_usd) & (u["drawdown_52w"] <= cfg.max_drawdown_52w)
-    if cfg.require_uptrend:
-        keep &= u["close"] > u["sma200"]
-    u = u[keep].copy()
-    print(f"After liquidity / trend / drawdown: {len(u):,}")
+    # Trend and 52-week position are flagged in the output, not filtered.
+    u["above_sma200"] = np.where(u["close"] > u["sma200"], "Y", "N")
+    u = u[u["adv20_usd"] >= cfg.min_adv_usd].copy()
+    print(f"After liquidity: {len(u):,}")
 
     caps = parallel_map(lambda t: market_cap(s, t), u["ticker"].tolist(), cfg.workers, "market caps")
     caps_df = pd.DataFrame(caps, columns=["ticker", "market_cap", "industry"])
@@ -436,7 +438,7 @@ def scan(cfg: Settings) -> pd.DataFrame:
     df["annual_return"] = df["period_return"] * 365 / df["dte"]
     df["prob_otm_approx"] = 1 + df["delta"]
     df = df.merge(u[["ticker", "market_cap", "industry", "adv20_usd", "sma200", "pct_vs_sma200",
-                     "drawdown_52w", "hv30"]].rename(columns={"ticker": "underlying_ticker"}),
+                     "above_sma200", "high_52w", "drawdown_52w", "hv30"]].rename(columns={"ticker": "underlying_ticker"}),
                   on="underlying_ticker", how="left")
     df["iv_hv_ratio"] = df["implied_volatility"] / df["hv30"]  # >1: options rich vs realized
 
@@ -461,7 +463,8 @@ def scan(cfg: Settings) -> pd.DataFrame:
 
     # Earnings inside the trade window: the main event risk for short puts.
     names = set(df["underlying_ticker"])
-    earnings = next_earnings_nasdaq(names, trade_date, df["expiration_date"].max().date())
+    earnings = (next_earnings_nasdaq(names, trade_date, df["expiration_date"].max().date())
+                if cfg.fetch_earnings else {})
     df["next_earnings"] = pd.to_datetime(df["underlying_ticker"].map(earnings))
     if earnings:
         df["covers_earnings"] = np.where(
@@ -488,7 +491,7 @@ def main() -> None:
                    metavar=("MIN", "MAX"), help="e.g. --delta -0.30 -0.15")
     p.add_argument("--min-oi", type=int, default=d.min_open_interest)
     p.add_argument("--min-annual-return", type=float, default=d.min_annual_return)
-    p.add_argument("--no-trend-filter", action="store_true", help="allow names below 200d SMA")
+    p.add_argument("--no-earnings", action="store_true", help="skip the Nasdaq earnings lookup")
     p.add_argument("--exclude-earnings", action="store_true")
     p.add_argument("--tickers", help="comma-separated watchlist")
     p.add_argument("--workers", type=int, default=d.workers)
@@ -499,7 +502,7 @@ def main() -> None:
         as_of=a.as_of, min_dte=a.min_dte, max_dte=a.max_dte, min_price=a.min_price,
         min_market_cap=a.min_market_cap, min_adv_usd=a.min_adv, max_collateral=a.max_collateral,
         delta_min=min(a.delta), delta_max=max(a.delta), min_open_interest=a.min_oi,
-        min_annual_return=a.min_annual_return, require_uptrend=not a.no_trend_filter,
+        min_annual_return=a.min_annual_return, fetch_earnings=not a.no_earnings,
         exclude_earnings=a.exclude_earnings, workers=a.workers, out_dir=a.out_dir,
         tickers=[t.strip().upper() for t in a.tickers.split(",")] if a.tickers else None,
     )
@@ -513,7 +516,7 @@ def main() -> None:
             "breakeven", "breakeven_cushion_pct", "period_return", "annual_return",
             "collateral", "open_interest", "volume", "bid", "ask", "spread_pct",
             "covers_earnings", "next_earnings", "market_cap", "industry", "adv20_usd",
-            "pct_vs_sma200", "drawdown_52w"]
+            "sma200", "pct_vs_sma200", "above_sma200", "high_52w", "drawdown_52w"]
     df = df[cols]
     out = Path(cfg.out_dir)
     out.mkdir(parents=True, exist_ok=True)

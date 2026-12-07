@@ -124,7 +124,7 @@ python -m pytest tests -q
 ## Put-selling scanner
 
 `scripts/put_scan.py` lists cash-secured put candidates (30-45 DTE, delta
--0.15 to -0.30) on liquid, large-cap common stocks above their 200-day SMA,
+-0.15 to -0.30) on liquid, large-cap common stocks (200-day SMA and 52-week-high position flagged, not filtered),
 with return on collateral, cushion, IV vs realized vol and an earnings flag.
 It skips adjusted contracts (e.g. `HON2` after a spinoff) and stale
 last-trade prices. `--help` lists the knobs; `--as-of` runs it point-in-time.
