@@ -25,3 +25,4 @@
 {"ts": "2026-12-06T23:56:24", "study": "trend_stocks", "period": "explore", "rules": ["ABOVE200", "HIGH52"]}
 {"ts": "2026-12-06T23:56:33", "study": "trend_etf", "period": "validate", "rules": ["SMA200", "X50_200", "M10", "TSMOM12", "DONCH55_20"], "etfs": ["SPY", "QQQ", "IWM", "DIA", "EFA", "EEM", "TLT", "IEF", "GLD", "XLB", "XLE", "XLF", "XLI", "XLK", "XLP", "XLU", "XLV", "XLY"]}
 {"ts": "2026-12-06T23:56:50", "study": "trend_stocks", "period": "validate", "rules": ["ABOVE200", "HIGH52"]}
+{"ts": "2026-12-07T00:06:33", "study": "sma_respect", "smas": [50, 100, 200], "offsets": [0.0, -0.04, -0.03, -0.02, 0.02, 0.03, 0.04], "hold_days": 5}

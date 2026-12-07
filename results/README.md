@@ -435,3 +435,21 @@ did not. **No rule passed validation**, so the 2024-26 test was not used.
   (t -0.4), validate -3.4% vs. +0.4% (t -0.8). Slightly lower volatility, no excess. Fail.
 - First 52-week high in 60 days, 60-day hold vs. same-liquidity peers: explore +110 bp net
   (t 1.0), validate +68 bp (t 0.3). Consistently positive, never significant. Fail.
+
+## Do securities "respect" their 50/100/200-day SMA? `sma_respect.md`
+
+1,410 securities with median and latest price > $50 and median ADV >= $5M (stocks, ETFs,
+ADRs, ...), 2017-12 .. 2026-11. A touch = approach the SMA from one side (prior close
+>= 0.5% away) and reach it intraday; held = no close more than 1% through it in the next
+5 days. Compared with the identical test at placebo levels SMA +/- 2/3/4%.
+
+- Pooled over all securities, the SMA is not special: hold rate at the SMA vs. placebo
+  levels differs by -0.2 to +0.5 points (z -0.7 to 2.1) across the six SMA/side cases.
+- Per security: 3,941 ticker x SMA tests; 185 nominally significant at p < 0.05 vs. ~197
+  expected by pure chance; **0 survive the false-discovery correction**.
+- No persistence: correlation of a security's "respect" between 2017-22 and 2022-26 is
+  0.01 / 0.06 / 0.04 (50 / 100 / 200 day). The 50 most SMA-respecting securities in the
+  first half (+17 to +22 points above placebo) were back to +2 / +3 / -1 points in the
+  second half, about the same as everyone else.
+- High hold rates in some names (HYG, JNK, HYS, LDUR, EEMV) reflect low volatility: they
+  hold just as often at the placebo levels.
