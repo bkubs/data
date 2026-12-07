@@ -126,6 +126,11 @@ python -m pytest tests -q
 `scripts/put_scan.py` lists cash-secured put candidates (30-45 DTE, delta
 -0.15 to -0.30) on liquid, large-cap common stocks (200-day SMA and 52-week-high position flagged, not filtered),
 with return on collateral, cushion, IV vs realized vol and an earnings flag.
+Earnings: `covers_earnings` is `Y` when Nasdaq's calendar dates a release
+before expiry, `likely` when an estimate from past SEC 8-K Item 2.02 filings
+(last year's date + 52 weeks) falls before expiry, `maybe` when the estimate
+is within 7 days after it, else `N` (or `unknown` for foreign filers Nasdaq
+doesn't cover). `--exclude-earnings` drops Y/likely/maybe. Set `SEC_USER_AGENT`.
 It skips adjusted contracts (e.g. `HON2` after a spinoff) and stale
 last-trade prices. `--help` lists the knobs; `--as-of` runs it point-in-time.
 Option quotes aren't on the current plan, so premiums are last trades: confirm

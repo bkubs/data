@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import math
+import os
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -76,8 +77,9 @@ class Settings:
     max_spread_pct: float = 0.10       # only applied when bid/ask exist
     min_annual_return: float = 0.10    # premium / (strike - premium), annualized
     max_annual_return: float = 1.00    # above this the market sees something you don't
-    exclude_earnings: bool = False     # True drops trades that span earnings
-    fetch_earnings: bool = True        # False skips the Nasdaq calendar
+    exclude_earnings: bool = False     # drop covers_earnings in Y / likely / maybe
+    earnings_sources: tuple[str, ...] = ("nasdaq", "sec")
+    earnings_buffer_days: int = 7      # estimate this close after expiry -> "maybe"
 
     tickers: list[str] | None = None   # restrict to a watchlist
     risk_free_rate: float = 0.04
@@ -199,10 +201,10 @@ def stock_stats(s: requests.Session, ticker: str, day: date) -> dict[str, Any]:
     }
 
 
-def market_cap(s: requests.Session, ticker: str) -> tuple[str, float | None, str | None]:
+def market_cap(s: requests.Session, ticker: str) -> tuple[str, float | None, str | None, str | None]:
     data = get_json_or_none(s, f"/v3/reference/tickers/{ticker}")
     res = (data or {}).get("results") or {}
-    return ticker, res.get("market_cap"), res.get("sic_description")
+    return ticker, res.get("market_cap"), res.get("sic_description"), res.get("cik")
 
 
 # --------------------------------------------------------------------------
@@ -348,6 +350,71 @@ def next_earnings_nasdaq(tickers: set[str], start: date, end: date) -> dict[str,
     return found
 
 
+# SEC EDGAR: every U.S. earnings release is filed as an 8-K with Item 2.02
+# ("Results of Operations"). Companies report on nearly the same week each
+# year, so last year's date + 52 weeks estimates the next one.
+# SEC asks for a User-Agent naming you and an email: set SEC_USER_AGENT.
+SEC_USER_AGENT = os.environ.get("SEC_USER_AGENT", "put-scan research script")
+
+
+def earnings_history_sec(cik: str | None) -> list[date]:
+    """Dates of past earnings releases (8-K Item 2.02), oldest first."""
+    if not cik:
+        return []
+    url = f"https://data.sec.gov/submissions/CIK{int(cik):010d}.json"
+    for attempt in range(3):
+        try:
+            r = requests.get(url, headers={"User-Agent": SEC_USER_AGENT}, timeout=(5, 30))
+            if r.status_code == 404:
+                return []
+            r.raise_for_status()
+            recent = r.json()["filings"]["recent"]
+            break
+        except Exception:  # noqa: BLE001
+            if attempt == 2:
+                return []
+            time.sleep(2 ** attempt)
+    time.sleep(0.15)  # SEC fair-access limit is 10 requests/second
+    out: list[date] = []
+    for form, filed, items in zip(recent["form"], recent["filingDate"], recent["items"]):
+        if form in ("8-K", "8-K/A") and "2.02" in (items or ""):
+            d = date.fromisoformat(filed)
+            if not out or min(abs((d - x).days) for x in out) > 20:  # one per quarter
+                out.append(d)
+    return sorted(out)
+
+
+def estimate_next_earnings(history: list[date], today: date) -> date | None:
+    if not history:
+        return None
+    last = history[-1]
+    # Year-ago releases for quarters not yet reported, shifted 52 weeks.
+    candidates = [d + timedelta(weeks=52) for d in history
+                  if d + timedelta(weeks=52) > last + timedelta(days=45)]
+    nxt = min(candidates) if candidates else last + timedelta(days=91)
+    if nxt > last + timedelta(days=120):  # a quarter is missing from the history
+        nxt = last + timedelta(days=91)
+    return max(nxt, today)  # overdue -> treat as imminent
+
+
+def earnings_dates(names: list[str], ciks: dict[str, str | None], start: date, end: date,
+                   cfg: Settings) -> pd.DataFrame:
+    """One row per ticker: confirmed Nasdaq date, SEC estimate, and which one
+    the flag uses. Nasdaq wins when it has a date; SEC fills the gaps and
+    catches dates Nasdaq hasn't listed yet."""
+    rows = {t: {"underlying_ticker": t} for t in names}
+    if "nasdaq" in cfg.earnings_sources:
+        for t, d in next_earnings_nasdaq(set(names), start, end).items():
+            rows[t]["earnings_nasdaq"] = d
+    if "sec" in cfg.earnings_sources:
+        hist = parallel_map(lambda t: earnings_history_sec(ciks.get(t)), names, 4, "SEC filings")
+        for t, h in zip(names, hist):
+            est = estimate_next_earnings(h, start)
+            rows[t]["earnings_sec_estimate"] = str(est) if est else None
+            rows[t]["last_earnings"] = str(h[-1]) if h else None
+    return pd.DataFrame(list(rows.values()))
+
+
 # --------------------------------------------------------------------------
 # Main
 # --------------------------------------------------------------------------
@@ -388,7 +455,7 @@ def scan(cfg: Settings) -> pd.DataFrame:
     print(f"After liquidity: {len(u):,}")
 
     caps = parallel_map(lambda t: market_cap(s, t), u["ticker"].tolist(), cfg.workers, "market caps")
-    caps_df = pd.DataFrame(caps, columns=["ticker", "market_cap", "industry"])
+    caps_df = pd.DataFrame(caps, columns=["ticker", "market_cap", "industry", "cik"])
     u = u.merge(caps_df, on="ticker", how="left")
     u = u[u["market_cap"].fillna(0) >= cfg.min_market_cap].copy()
     print(f"After market cap >= ${cfg.min_market_cap / 1e9:.0f}B: {len(u):,} underlyings")
@@ -462,17 +529,30 @@ def scan(cfg: Settings) -> pd.DataFrame:
         return df
 
     # Earnings inside the trade window: the main event risk for short puts.
-    names = set(df["underlying_ticker"])
-    earnings = (next_earnings_nasdaq(names, trade_date, df["expiration_date"].max().date())
-                if cfg.fetch_earnings else {})
-    df["next_earnings"] = pd.to_datetime(df["underlying_ticker"].map(earnings))
-    if earnings:
-        df["covers_earnings"] = np.where(
-            df["next_earnings"].notna() & (df["next_earnings"] <= df["expiration_date"]), "Y", "N")
-    else:
-        df["covers_earnings"] = "unknown"
+    names = sorted(set(df["underlying_ticker"]))
+    ciks = dict(zip(u["ticker"], u["cik"]))
+    ed = earnings_dates(names, ciks, trade_date, df["expiration_date"].max().date(), cfg)
+    for c in ["earnings_nasdaq", "earnings_sec_estimate", "last_earnings"]:
+        ed[c] = pd.to_datetime(ed[c]) if c in ed else pd.NaT
+    df = df.merge(ed, on="underlying_ticker", how="left")
+    confirmed = df["earnings_nasdaq"]
+    estimate = df["earnings_sec_estimate"]
+    exp = df["expiration_date"]
+    buffer = pd.Timedelta(days=cfg.earnings_buffer_days)
+    df["next_earnings"] = confirmed.fillna(estimate)
+    df["earnings_source"] = np.select(
+        [confirmed.notna(), estimate.notna()], ["nasdaq", "sec_estimate"], "none")
+    df["covers_earnings"] = np.select(
+        [confirmed <= exp,                       # dated release before expiry
+         estimate <= exp,                        # estimated release before expiry
+         estimate <= exp + buffer,               # estimate just after expiry: could slip earlier
+         confirmed.notna() | estimate.notna()],
+        ["Y", "likely", "maybe", "N"], "unknown")
+    n = df.drop_duplicates("underlying_ticker")["covers_earnings"].value_counts().to_dict()
+    print(f"Earnings flag by stock: {n}")
     if cfg.exclude_earnings:
-        df = df[df["covers_earnings"] != "Y"]
+        df = df[~df["covers_earnings"].isin(["Y", "likely", "maybe"])]
+        print(f"After excluding earnings: {len(df):,} contracts")
 
     return df.sort_values("annual_return", ascending=False)
 
@@ -491,7 +571,11 @@ def main() -> None:
                    metavar=("MIN", "MAX"), help="e.g. --delta -0.30 -0.15")
     p.add_argument("--min-oi", type=int, default=d.min_open_interest)
     p.add_argument("--min-annual-return", type=float, default=d.min_annual_return)
-    p.add_argument("--no-earnings", action="store_true", help="skip the Nasdaq earnings lookup")
+    p.add_argument("--earnings-sources", default="nasdaq,sec",
+                   help="comma list from nasdaq,sec (nasdaq = confirmed dates, "
+                        "sec = estimate from past 8-K filings); empty to skip")
+    p.add_argument("--earnings-buffer", type=int, default=d.earnings_buffer_days,
+                   help="days after expiry an estimated date still counts as 'maybe'")
     p.add_argument("--exclude-earnings", action="store_true")
     p.add_argument("--tickers", help="comma-separated watchlist")
     p.add_argument("--workers", type=int, default=d.workers)
@@ -502,7 +586,8 @@ def main() -> None:
         as_of=a.as_of, min_dte=a.min_dte, max_dte=a.max_dte, min_price=a.min_price,
         min_market_cap=a.min_market_cap, min_adv_usd=a.min_adv, max_collateral=a.max_collateral,
         delta_min=min(a.delta), delta_max=max(a.delta), min_open_interest=a.min_oi,
-        min_annual_return=a.min_annual_return, fetch_earnings=not a.no_earnings,
+        min_annual_return=a.min_annual_return, earnings_sources=tuple(x.strip() for x in a.earnings_sources.split(",") if x.strip()),
+        earnings_buffer_days=a.earnings_buffer,
         exclude_earnings=a.exclude_earnings, workers=a.workers, out_dir=a.out_dir,
         tickers=[t.strip().upper() for t in a.tickers.split(",")] if a.tickers else None,
     )
@@ -515,7 +600,8 @@ def main() -> None:
             "prob_otm_approx", "implied_volatility", "hv30", "iv_hv_ratio", "cushion_pct",
             "breakeven", "breakeven_cushion_pct", "period_return", "annual_return",
             "collateral", "open_interest", "volume", "bid", "ask", "spread_pct",
-            "covers_earnings", "next_earnings", "market_cap", "industry", "adv20_usd",
+            "covers_earnings", "next_earnings", "earnings_source", "earnings_nasdaq",
+            "earnings_sec_estimate", "last_earnings", "market_cap", "industry", "adv20_usd",
             "sma200", "pct_vs_sma200", "above_sma200", "high_52w", "drawdown_52w"]
     df = df[cols]
     out = Path(cfg.out_dir)
