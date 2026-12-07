@@ -266,3 +266,75 @@ Most frequent hot industry groups: SIC 283 (1912 trades: AKRX, LCI, VXRT, BMRA, 
 - **The gap is in all the other trades.** Outside its top 10, the replica loses 320 to 480R a year (except 2020 and 2025). Luk's remaining trades reportedly added about +80R in 2025.
 - **2025 across all signals:** the replica summed to +237R, close to his reported +300R. A single account cannot take every signal, though, and which ones it takes decided the year (see the luck table above).
 - **SIC-based hot-theme filter:** it did not help (-0.115R a trade). It is dominated by drug makers (SIC 283, -0.19R over 1,919 trades), where many stocks are always momentum leaders for event-driven reasons. Excluding them (exploratory) gives +0.31R in 2024-26 but -0.20R and -0.18R in the earlier periods. That hints that themes mattered in exactly his years, but it is chosen after the fact and SIC codes are a poor measure of themes.
+
+## Stop placement: which initial stop is best?
+
+Same 15k+ entries for every rule (no stop-width filter); only the initial stop changes. Account = $13k cash, 0.5% risk per trade (wider stop = smaller position), 50% cap per position, commission, 0.1% slippage.
+
+| exit | stop | trades | stop % (median) | win % | avg win % | avg loss % | R 2017-21 | R 2022-26 | CAGR 2017-21 % | MaxDD 2017-21 % | CAGR 2022-26 % | MaxDD 2022-26 % |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| A base | LOD | 16227 | 2.39 | 23 | 8 | -2.49 | 0.012 | -0.085 | -8.3 | -53.7 | -26.7 | -80.2 |
+| A base | 1% | 16227 | 1 | 24.9 | 3.3 | -1.23 | -0.056 | -0.119 | -27.6 | -81.5 | -28.1 | -84.4 |
+| A base | 2% | 16227 | 2 | 23.5 | 6.3 | -2.02 | 0.023 | -0.072 | -11 | -61.8 | -24.2 | -76.1 |
+| A base | 3% | 16227 | 3 | 22.4 | 8.7 | -2.53 | 0.042 | -0.039 | -18.9 | -67.6 | -23.3 | -75.8 |
+| A base | 5% | 16227 | 5 | 21.7 | 11 | -3.02 | 0.04 | -0.021 | 0.4 | -50 | -17.5 | -63.6 |
+| A base | 8% | 16227 | 8 | 21.1 | 12.1 | -3.27 | 0.019 | -0.017 | -9.4 | -43.1 | -9.8 | -42 |
+| A base | 10% | 16227 | 10 | 21 | 12.5 | -3.33 | 0.017 | -0.015 | -5.2 | -33.4 | -5.4 | -26.6 |
+| A base | 0.25 ADR | 16227 | 1.61 | 23.2 | 6.5 | -2.14 | 0.001 | -0.112 | -4.6 | -60.6 | -36.2 | -89.3 |
+| A base | 0.5 ADR | 16214 | 3.22 | 21.5 | 10.7 | -3.01 | 0.037 | -0.046 | -1.7 | -52.4 | -17.6 | -65.8 |
+| A base | 0.75 ADR | 16214 | 4.83 | 20.8 | 12 | -3.29 | 0.025 | -0.03 | 2 | -52.5 | -18 | -67.2 |
+| A base | 1.0 ADR | 16214 | 6.43 | 20.6 | 12.5 | -3.38 | 0.018 | -0.019 | -1.4 | -48.2 | -11.4 | -52.9 |
+| A base | 1.5 ADR | 16205 | 9.65 | 20.8 | 12.7 | -3.4 | 0.013 | -0.008 | -6.2 | -37.7 | -5.7 | -43.4 |
+| A base | 2.0 ADR | 16173 | 12.85 | 20.8 | 12.7 | -3.39 | 0.012 | -0.006 | -5.8 | -32 | -2.5 | -27 |
+| A base | 3.0 ADR | 16007 | 19.19 | 20.9 | 12.7 | -3.34 | 0.009 | -0.003 | -1 | -9.2 | 1.1 | -6.1 |
+| A base | prior-day low | 16227 | 4.49 | 22.1 | 10.8 | -3.06 | 0.034 | -0.043 | 7.5 | -46.6 | -15.7 | -63.6 |
+| A base | under 21 EMA | 16227 | 8.57 | 21 | 12.4 | -3.34 | 0.014 | -0.021 | -5.9 | -54 | -11.6 | -55.4 |
+| B let it work | LOD | 16227 | 2.39 | 12.5 | 22.8 | -3.26 | 0.097 | -0.11 | -9.3 | -62.3 | -23.2 | -74.5 |
+| B let it work | 1% | 16227 | 1 | 5.5 | 21.8 | -1.32 | -0.024 | -0.055 | 5 | -76.2 | -37.2 | -92 |
+| B let it work | 2% | 16227 | 2 | 10.4 | 20.2 | -2.37 | 0.124 | -0.104 | -3.1 | -70.2 | -30.4 | -84 |
+| B let it work | 3% | 16227 | 3 | 14.7 | 20 | -3.38 | 0.155 | -0.074 | -13.5 | -70.1 | -19.4 | -71.8 |
+| B let it work | 5% | 16227 | 5 | 21.3 | 19.5 | -5.11 | 0.13 | -0.051 | 1.9 | -54.9 | -18.5 | -67.1 |
+| B let it work | 8% | 16227 | 8 | 26.3 | 19.3 | -6.84 | 0.079 | -0.047 | -9.7 | -58.4 | -9.9 | -46.5 |
+| B let it work | 10% | 16227 | 10 | 28 | 19.4 | -7.46 | 0.072 | -0.04 | -5.9 | -48.8 | -5.6 | -32.5 |
+| B let it work | 0.25 ADR | 16227 | 1.61 | 9.1 | 24.7 | -2.47 | 0.146 | -0.083 | -12.2 | -75.6 | -29.5 | -83.3 |
+| B let it work | 0.5 ADR | 16214 | 3.22 | 16.4 | 22.2 | -4.54 | 0.119 | -0.093 | 7.4 | -60.6 | -21.2 | -74.4 |
+| B let it work | 0.75 ADR | 16214 | 4.83 | 21.7 | 21.5 | -6.19 | 0.085 | -0.056 | -1.4 | -56.3 | -13.3 | -62.3 |
+| B let it work | 1.0 ADR | 16214 | 6.43 | 25.2 | 21 | -7.34 | 0.07 | -0.05 | 1.2 | -52.1 | -7.6 | -53.6 |
+| B let it work | 1.5 ADR | 16205 | 9.65 | 28.6 | 20.5 | -8.41 | 0.061 | -0.035 | 1 | -42.9 | 0.9 | -34.8 |
+| B let it work | 2.0 ADR | 16173 | 12.85 | 29.7 | 20.5 | -8.59 | 0.063 | -0.022 | -5 | -38.9 | 1.2 | -36 |
+| B let it work | 3.0 ADR | 16007 | 19.19 | 30.1 | 20.4 | -8.37 | 0.046 | -0.011 | -1.6 | -11.5 | 1.4 | -13.4 |
+| B let it work | prior-day low | 16227 | 4.49 | 19.5 | 21.3 | -5.18 | 0.098 | -0.051 | 3.7 | -52.2 | -11.4 | -60.6 |
+| B let it work | under 21 EMA | 16227 | 8.57 | 27.3 | 20.7 | -7.91 | 0.085 | -0.058 | -10 | -59.3 | 3.3 | -35.5 |
+
+**A base:** best on 2017-21 = prior-day low (+7.5%/yr); in 2022-26 it made -15.7%/yr (rank 8 of 16 stop rules in that period).
+**B let it work:** best on 2017-21 = 0.5 ADR (+7.4%/yr); in 2022-26 it made -21.2%/yr (rank 12 of 16 stop rules in that period).
+
+### How far trades went against the entry before their exit (no stop, 21-EMA trail)
+
+A stop at a given distance would have cut off the share of trades shown, including future winners.
+
+| outcome (no stop, 21-EMA trail) | trades | dipped below -1% first | dipped below -2% first | dipped below -3% first | dipped below -5% first | dipped below -8% first | below 1 ADR % | below LOD % | median dip % |
+|---|---|---|---|---|---|---|---|---|---|
+| all trades | 16227 | 94.3 | 88.6 | 82.2 | 67.9 | 44.3 | 51.7 | 84.6 | -7.2 |
+| ended >= +20% | 1422 | 79.9 | 64.8 | 51.2 | 30.5 | 14.1 | 13.6 | 54.4 | -3.08 |
+| ended +5% to +20% | 1895 | 80.7 | 64.2 | 49.7 | 28 | 12.2 | 15.2 | 57.9 | -2.97 |
+| ended -5% to +5% | 5251 | 94.8 | 87.1 | 76.4 | 45.7 | 11.9 | 31.6 | 81 | -4.78 |
+| ended < -5% | 7659 | 100 | 100 | 100 | 100 | 80 | 81.6 | 99.2 | -11.18 |
+
+**Reading (stops).**
+- **Big winners dip first.** Of the trades that ended at least +20% (no stop, 21-EMA trail):
+  - 54% first traded below the entry day's low.
+  - 51% went more than 3% below entry, and 30% more than 5% below.
+  - Only 14% went more than 1 ADR below entry (8% gives about the same share), against 52% of all trades.
+
+  A low-of-day stop (median 2.4%) therefore cuts off about half of the eventual big winners. That is the main reason the replica's average winner is small.
+- **Wider stops do not fix it.** They let winners through but make every loss bigger. With 0.5% risk per trade they also shrink the position:
+  - A 3-ADR stop (median 19%) leaves the account about 97% in T-bills.
+  - The "best" 2022-26 rows (+1% to +3% a year) therefore earn less than cash (T-bills: 3.9% a year in 2022-26, 0.9% in 2017-21).
+- **Out of sample, nothing works.**
+  - **2017-21:** most stops give a positive R per trade. The highest is +0.155R, for a 3% stop with no partials and a 21-EMA trail.
+  - **2022-26:** every one of the 32 combinations is negative.
+  - **Rules picked on 2017-21:**
+    - Prior-day low (base exits): +7.5% a year in 2017-21, then -15.7% a year in 2022-26.
+    - 0.5 ADR (let-it-work exits): +7.4% a year in 2017-21, then -21.2% a year in 2022-26.
+  - **Conclusion:** no stop placement is reliably best; the in-sample optimum is noise.

@@ -273,3 +273,7 @@ The earlier long-side reports predate this audit, so their already-negative resu
 - **Best years:** 2020 and 2025.
 - **Luck:** with identical rules, 2025 outcomes ranged from -65% to +29% depending only on which signals were taken.
 - **Exit study (`luk_exits.py`):** 23 exit schemes tested, from partial sales at 2-3R to no partials with a 50-EMA trail. None is positive in all three periods. Only 14% of entries ever reach +15%, so the average-winner gap comes from the entries, not the exits.
+- **Stop study (`luk_stops.py`):** 16 initial-stop rules x 2 exit styles on identical entries.
+  - Half of the eventual +20% winners first traded below the entry day's low, and 30% went more than 5% below entry.
+  - Rules picked on 2017-21 lose in 2022-26.
+  - No stop is positive out of sample, apart from wide-stop rows whose small positions leave the account mostly in T-bills.
