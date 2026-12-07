@@ -262,3 +262,6 @@ The earlier long-side reports predate this audit, so their already-negative resu
 - **Result:** every pre-registered variant loses in every period, even at 0.1% slippage.
 - **Why:** low-float gappers fade after the open on average (median 9:30-11:00 move -6% to -11%).
 - **Grid:** none of 64 data-mined exit and filter variants is positive across all three periods.
+- **Follow-ups (`gapgo_pm.py`, `gapgo_spike.py`):**
+  - **Pre-market-only entries** with stops at the prior one-minute bar's low lose too.
+  - **Spike test:** an extra 134k-day download adds stocks that spiked pre-market and faded before 9:30. Spikes (>= 10% in 5 minutes) had a small gross continuation edge in 2017-20, but since 2021 they fade. In 2024-26 the median move from the spike to 9:29 is -12%. Every entry style loses net of costs.
