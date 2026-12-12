@@ -642,3 +642,20 @@ max drawdown -43%, vs. SPY +13.6% per year, -34%.
 wins 2-3x losses, occasional +20% episodic pivots), but after costs nothing beats simply
 owning the average stock, and the breakout/pullback timing adds nothing over entering
 the same strong stocks on random days. Test period (2024-26) not used.
+
+### + Market filter (plan `swing_mkt_plan.md`): `swing_mkt_train.md`
+
+Entries only when the market filter is on (prior close): M1 SPY > 200d, M2 SPY > 50d,
+M3 SPY > 50d > 200d, M4 breadth > 50% of stocks above their 50d; optional market exit
+(+MX: sell when SPY closes below its 50d). 72 breakout variants + matching RANDOM
+controls, TRAIN = 2018-21 only. Filters were ON 74% / 71% / 56% / 66% of days.
+
+- **0 of 72 qualify** (positive excess in both train halves and above the RANDOM control
+  with the same filter). Typical pattern: positive in 2018-19, negative in 2020-21. The
+  RANDOM control with the same filter does as well as or better than the breakouts
+  (e.g. M1 / X3: breakouts -0.15% excess vs. random 0.00%). Validation and test not used.
+- Account view (S1 breakout, X1 exit, max 10 positions; train period only, diagnostic):
+  no filter 0.7%/yr, max DD -24%; M1 -1.0%, -31%; **M3 5.9%, -17%**; M3 + market exit
+  -3.1%, -25%; M2 + market exit -1.9%, -25%. SPY: 17.5%/yr, -34%. The confirmed-uptrend
+  filter (M3) helps the account (fewer entries into weak markets), but the system still
+  trails SPY by ~12 points a year; the market exit hurts (whipsaws).

@@ -96,7 +96,7 @@ def signals(d: pl.DataFrame, rng) -> dict[str, pl.DataFrame]:
 
 
 @numba.njit(cache=True)
-def simulate(row, entry, intraday, tend, o, h, l, c, di, trail, stop_mode, target, maxd):
+def simulate(row, entry, intraday, tend, o, h, l, c, di, trail, mko, stop_mode, target, maxd):
     n = len(row)
     xrow = np.full(n, -1, np.int64)
     xpx = np.full(n, np.nan)
@@ -134,7 +134,7 @@ def simulate(row, entry, intraday, tend, o, h, l, c, di, trail, stop_mode, targe
                 if h[j] >= tgt:
                     xrow[k], xpx[k], done = j, max(o[j], tgt), True
                     break
-            if not np.isnan(trail[j]) and c[j] < trail[j]:
+            if (not np.isnan(trail[j]) and c[j] < trail[j]) or (j > i and mko[j] > 0):
                 xrow[k], xpx[k], done = j, c[j], True
                 break
             if di[j] - di[i] >= maxd:
@@ -148,12 +148,14 @@ def simulate(row, entry, intraday, tend, o, h, l, c, di, trail, stop_mode, targe
     return xrow, xpx, stopped
 
 
-def run(d: pl.DataFrame, sig: pl.DataFrame, exit_key: str) -> pl.DataFrame:
+def run(d: pl.DataFrame, sig: pl.DataFrame, exit_key: str, mko_col: str | None = None) -> pl.DataFrame:
+    """mko_col: optional 0/1 column; a close with 1 exits any open position (market exit)."""
     stop_mode, trail_col, target, maxd = EXITS[exit_key]
     d = d.with_row_index("row")
     ends = d.group_by("ticker").agg(pl.col("row").max().alias("tend"))
     s = sig.join(d.select("ticker", "date", "row"), on=["ticker", "date"]).join(ends, on="ticker").sort("ticker", "row")
     trail = d[trail_col].fill_null(np.nan).to_numpy() if trail_col else np.full(d.height, np.nan)
+    mko = d[mko_col].fill_null(0).cast(pl.Float64).to_numpy() if mko_col else np.zeros(d.height)
     # one open trade per ticker: simulate ticker by ticker (rows are contiguous per ticker)
     xrow = np.full(s.height, -1, np.int64)
     xpx = np.full(s.height, np.nan)
@@ -164,7 +166,7 @@ def run(d: pl.DataFrame, sig: pl.DataFrame, exit_key: str) -> pl.DataFrame:
     R, E, I, T = (s["row"].to_numpy(), s["entry"].to_numpy().astype(np.float64), s["intraday"].to_numpy(),
                   s["tend"].to_numpy())
     for a, b in zip(bounds[:-1], bounds[1:]):
-        xr, xp, st = simulate(R[a:b], E[a:b], I[a:b], T[a:b], *arrs, trail, stop_mode, target, maxd)
+        xr, xp, st = simulate(R[a:b], E[a:b], I[a:b], T[a:b], *arrs, trail, mko, stop_mode, target, maxd)
         xrow[a:b], xpx[a:b], stp[a:b] = xr, xp, st
     s = s.with_columns(xrow=pl.Series(xrow), xp=pl.Series(xpx), stopped=pl.Series(stp)).filter(pl.col("xrow") >= 0)
     dates = d["date"].to_numpy()
