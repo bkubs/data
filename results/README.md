@@ -583,3 +583,34 @@ high-volume rally, deep / long below, afternoon, mild weakness, strong close).
 - Holdout not used. Buying the VWAP reclaim is no better than shorting the rejection:
   price moves after VWAP crossings in weak stocks are not predictable enough to beat
   even 6-12 bp of round-trip costs.
+
+## Quant equity factors, market-neutral (plan `factors_plan.md`): `factors_explore.md`, `factors_validate.md`
+
+~2,100 US common stocks per month (>= $5, ADV >= $5M), equal-weight quintile long/short,
+monthly, total returns, costs 5-20 bp per side on actual turnover, 1%/yr borrow on
+shorts. Fundamentals from quarterly statements available at min(filing date, SEC
+deadline); short interest from FINRA. Coverage ~100% of the universe for every factor.
+
+Net long-short per month (t):
+| factor | explore 2018-21 | validate 2022-23 |
+|---|---|---|
+| COMBO (primary, z-score average) | +27 bp (0.5) | +35 (0.3) |
+| momentum 12-1 / industry-adj. | +16 (0.2) / +21 (0.4) | +67 (0.7) / +25 (0.3) |
+| reversal 1m / industry-adj. | -7 / +1 | -46 / -36 |
+| low vol / low beta | -55 / -119 | +66 / +39 |
+| earnings yield / book-to-price / cash-flow yield | -100 / -146 / -74 | +86 / +39 / +128 |
+| gross profitability / ROE | +68 (1.7) / -37 | -9 / +82 |
+| low accruals / low asset growth | +48 (1.3) / -20 | -40 / +85 (1.4) |
+| low short interest | -17 | +129 (1.3) |
+
+- **No factor passes** (t >= 2 in both); test period (2024-26) not used.
+- Classic factor regime rotation: 2020 crushed value (-27 to -43%) and low volatility
+  (-51%); 2021-22 reversed it; quality led 2018-21 then lagged. Only momentum and the
+  COMBO are positive in both periods, with tiny t-stats.
+- **Power, not just performance:** a factor with a true Sharpe of ~0.5 needs ~16 years for
+  t = 2 (t ~ Sharpe x sqrt(years)). With 4 + 2 years we can neither confirm nor reject
+  the long-run premia that funds rely on (they use 50-90 years across many countries).
+  What this sample does show: over 2018-2023, harvesting these factors in US equities
+  delivered little after costs, with long painful stretches.
+- Long-only tilts (long leg vs. the equal-weight universe): quality +51 bp/mo (t 2.9)
+  and low accruals +61 (t 2.2) in 2018-21, but -12 and -16 in 2022-23.

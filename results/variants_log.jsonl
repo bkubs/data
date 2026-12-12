@@ -38,3 +38,5 @@
 {"ts": "2026-12-12T22:29:29", "study": "vwap_reject2_eval", "period": "validate", "pass": {"B LightGBM / EOD": false}}
 {"ts": "2026-12-12T22:40:50", "study": "vwap_reclaim_train", "variants": 185}
 {"ts": "2026-12-12T22:40:58", "study": "vwap_reclaim_eval", "period": "validate", "pass": {"B LightGBM / EOD": false}}
+{"ts": "2026-12-12T22:55:41", "study": "factors", "period": "explore", "factors": ["MOM12_1", "MOM_IND", "REV1M", "REV1M_IND", "LOWVOL", "LOWBETA", "EP", "BP", "CFP", "GP_A", "ROE", "ACCRUALS", "INVEST", "SHORT", "COMBO"]}
+{"ts": "2026-12-12T22:56:39", "study": "factors", "period": "validate", "factors": ["MOM12_1", "MOM_IND", "REV1M", "REV1M_IND", "LOWVOL", "LOWBETA", "EP", "BP", "CFP", "GP_A", "ROE", "ACCRUALS", "INVEST", "SHORT", "COMBO"]}
