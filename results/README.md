@@ -659,3 +659,32 @@ controls, TRAIN = 2018-21 only. Filters were ON 74% / 71% / 56% / 66% of days.
   -3.1%, -25%; M2 + market exit -1.9%, -25%. SPY: 17.5%/yr, -34%. The confirmed-uptrend
   filter (M3) helps the account (fewer entries into weak markets), but the system still
   trails SPY by ~12 points a year; the market exit hurts (whipsaws).
+
+## Mean reversion (plan: results/mr_plan.md; code: mdata/studies/mr.py)
+
+Daily bars. Explore 2017-12..2021-12, validate 2022-2023. Costs: ETFs 3 bp/side, stocks 10 bp/side, weekly L/S 5-10 bp/side on turnover + 1%/yr borrow.
+Pass = net > 0 with t >= 2 in both periods (B must also beat RANDOM). **Nothing passed; test period not opened.**
+
+**A. ETF rules (18 ETFs, pooled per trade, t on monthly clusters)**
+
+| rule | explore net/trade | t | validate net/trade | t | portfolio CAGR expl / val (B&H) |
+|---|---|---|---|---|---|
+| A1 RSI2<10 >SMA200 -> close>SMA5 | +0.06% (win 67%) | 0.03 | +0.00% | 0.25 | 1.7% / 3.6% (13.2% / 1.3%) |
+| A2 7-day low -> 7-day high | +0.16% | 0.91 | -0.35% | -0.9 | 2.8% / 1.2% |
+| A3 IBS<0.2 -> next close | +0.02% | 0.33 | +0.01% | 0.53 | 2.1% / 3.8% |
+| A4 3 down closes | +0.18% (win 70%) | 0.32 | +0.08% | 0.34 | 2.7% / 4.0% |
+
+The well-known ETF patterns still win often (60-70%) but net about zero per trade after 2017; they are in the market only 7-25% of the time, so most of the portfolio return is T-bill interest. Low drawdowns (-2% to -10%) are mostly cash.
+
+**B. Liquid stocks (>= $10, ADV >= $20M), excess vs equal-weight universe; paired monthly test vs random entries with the same entry type**
+
+| rule | explore excess | vs random (t) | validate excess | vs random (t) |
+|---|---|---|---|---|
+| B1 RSI2<5 E_CLOSE (primary) | -0.08% | +0.10% (1.2) | -0.28% | -0.15% (-1.1) |
+| B1 E_LIMIT2 | +0.50% | +0.26% (1.8) | -0.06% | +0.04% (0.2) |
+| B2 3-day drop >=10% E_CLOSE | -0.30% | +0.09% (0.4) | -0.61% | -0.09% (-0.2) |
+| B2 E_LIMIT2 | +0.40% | +0.17% (0.7) | -0.43% | -0.15% (-0.3) |
+
+Bias caught: limit entries look strong against the universe (B1 E_LIMIT2 t=3.3) but *random* stocks bought with the same 2%-below limit also show +0.27% (t=4.4). A 2% limit fill usually comes on a market-down day, and part of that move happens before the fill. So limit-entry excess is benchmarked from the entry-day open, and judged only against the matched random control. On that basis the edge is +0.26% (t 1.8) in explore and gone in validate.
+
+**C. Weekly industry-relative reversal, decile L/S (ADV >= $50M)**: gross +31 bp/wk (t 1.4) explore, +39 bp/wk (t 1.7) validate. The reversal effect is real but turnover is 84%/week, and costs take ~25 bp/wk: net +6 bp (t 0.3) and +14 bp (t 0.6). Max drawdown -35%. It fails on costs, not on signal; it would need execution cost well below 5 bp/side.
