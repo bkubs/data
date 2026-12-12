@@ -527,3 +527,27 @@ open/intraday entries on market-wide gap days).
   is the one rule positive in both periods, market-neutral, but only significant in
   validation; intraday fills make its hedge timing approximate. Not a pass.
 - Nothing passed, so the 2024-26 test period was not used.
+
+## VWAP rejection in weak stocks (plan `vwap_reject_plan.md`): `vwap_reject_explore_validate.md`
+
+Liquid stocks (>= $10, ADV >= $20M, earnings days excluded). WEAK = prior close below the
+200-day SMA. Setup: 30+ one-minute closes below session VWAP, at least 0.5% below at
+some point, then a bar reaches VWAP (10:00-15:00, first per stock-day). Short at the touch
+(E1) or at the bar's close if it closed back below (E2). 10 exits; 3-6 bp per side;
+market-neutral = SPY over the same minutes; t on daily clusters.
+
+Primary (WEAK, E2 reject-confirmed, hold to close):
+| | trades | gross | net | mkt-neutral | win | t | random-minute short, same stock-days |
+|---|---|---|---|---|---|---|---|
+| explore 2024-12 .. 2026-02 | 28,914 | -6.3 bp | -13.3 | -8.8 | 46% | -2.5 | -6.2 gross / -9.2 mkt-neutral |
+| validate 2026-03 .. 08 | 13,495 | +1.1 | -6.0 | -5.5 | 49% | -1.6 | -0.3 / -8.7 |
+
+- Gross returns of every entry x exit combination are within about +/-6 bp of zero in
+  both periods (best: +2 bp), i.e. the costs, not the setup, decide the outcome.
+- WEAK stocks behave the same as STRONG stocks, and the VWAP-rejection entry does no
+  better than shorting the same stocks at a random minute.
+- After touching VWAP from below, price closes back above it within a few minutes in
+  ~85% of cases (VWAP-reclaim exit: 13-16% win rate, median hold 6-15 minutes); the
+  "rejections" that look obvious on a chart are the minority, and they're not
+  predictable at the touch.
+- Fails; holdout not used.
