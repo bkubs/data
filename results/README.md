@@ -614,3 +614,31 @@ Net long-short per month (t):
   delivered little after costs, with long painful stretches.
 - Long-only tilts (long leg vs. the equal-weight universe): quality +51 bp/mo (t 2.9)
   and low accruals +61 (t 2.2) in 2018-21, but -12 and -16 in 2022-23.
+
+## Momentum swing-trading systems (book rules) on daily bars (plan `swing_plan.md`): `swing_explore.md`, `swing_validate.md`, `swing_portfolio.md`
+
+Universe: common stock >= $10, ADV >= $20M; 10 bp per side; stops fill at the stop or a
+worse gap open; excess = minus the equal-weight universe over the same days; t on monthly
+clusters. Two bug fixes during the run (documented in the plan): same-day stops for
+intraday buy-stop entries, and exits jumping across a ticker's history gap when a symbol
+was later reused by another company (16 primary trades; negligible for the earlier
+level-trade study: 0.01% of events).
+
+| system | explore 2018-21: net / excess (t) | validate 2022-23: net / excess (t) | win rate | avg win / loss |
+|---|---|---|---|---|
+| S1 Minervini/O'Neil breakout, buy stop, 7% stop, SMA50 exit (PRIMARY) | -0.15% / -0.22% (-1.3) | -0.56% / +0.19% (-0.4) | 26-29% | +11-12% / -5% |
+| S1 with 7% stop / +20% target | -0.25% / -0.21% | -1.03% / -0.08% | 34-39% | +10% / -7% |
+| S1 entry on high-volume close | -0.60% / -0.22% | -0.51% / +0.25% | 30% | +11% / -5.5% |
+| S2 Qullamaggie momentum breakout (top 5% 3-month return, tight flag) | -0.57% / -0.91% | -0.79% / -0.37% | 29% | +12% / -6% |
+| S3 episodic pivot (earnings gap >= 10%, 3x volume) | +1.51% / -0.20% | +0.22% / +0.16% (0.8) | 28-30% | +15-22% / -6% |
+| S4 pullback to SMA20 in a leader | +0.43% / 0.00% | -0.86% / +0.05% | 21-27% | +13-14% / -5% |
+| RANDOM days in the same trend-template stocks | +0.56% / +0.01% | -0.75% / -0.05% | 23-28% | +12-14% / -5% |
+
+Fast-trail exits (entry-day low stop, SMA10 trail) are the worst in every setup.
+Account view of the primary (max 10 positions x 10%, 2018-2023): about -2.4% per year,
+max drawdown -43%, vs. SPY +13.6% per year, -34%.
+
+**No system passes.** The books' trade statistics are reproduced (win rates near 30%,
+wins 2-3x losses, occasional +20% episodic pivots), but after costs nothing beats simply
+owning the average stock, and the breakout/pullback timing adds nothing over entering
+the same strong stocks on random days. Test period (2024-26) not used.

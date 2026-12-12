@@ -38,3 +38,13 @@ Portfolio view for the primary: max 10 positions, 10% each, signals taken in RS 
 Periods: explore 2017-12 .. 2021-12, validate 2022-01 .. 2023-12, test 2024-01 ..
 2026-11 (once, only for passes). PRIMARY = S1 E_STOP X1. Pass: net excess vs. universe
 > 0 with t >= 2 in explore AND validate, and better than RANDOM. Others exploratory.
+
+## Correction after the first explore run (bug fix, not tuning)
+For buy-stop entries, a stop on the entry day was counted whenever the day's low was at or
+below the stop. With the entry-day-low stop (X2) that is always true (the low is usually
+made before the breakout), so 99% of X2 trades exited instantly. Fixed: on the entry day
+a stop counts only if the entry was at the open (gap above the pivot).
+- Second bug fix: the exit loop stepped through a ticker's rows as if consecutive; when a
+  symbol was delisted and later reused by another company (APC, DNB, ...), a trade could
+  "exit" years later in the new company. Now a trade closes at the last bar before any
+  gap of more than 5 trading days, and holding periods count trading days.
