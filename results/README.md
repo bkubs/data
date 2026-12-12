@@ -567,3 +567,19 @@ bar-high stop with a 2R target. TRAIN = explore period only.
   Fail.
 - Holdout not used. The VWAP-rejection short in weak stocks has no edge in this data,
   with or without these filters.
+
+## VWAP reclaim in weak stocks, long (plan `vwap_reclaim_plan.md`): `vwap_reclaim_train.md`, `vwap_reclaim_validate.md`
+
+Buy the first 1-minute close back above VWAP (x 1.001) after 30+ minutes below (>= 0.5%
+deep), 10:00-15:00, weak stocks; 5 exits, 8 filters (market above its VWAP, green day,
+high-volume rally, deep / long below, afternoon, mild weakness, strong close).
+
+- TRAIN: base -1 to -9 bp market-neutral (t -4.6 to -11). 180 filtered variants:
+  **0 qualify**. Some look positive per trade (e.g. deep + long below, hold to close:
+  +7.6 bp), but only because of the first half (+21 bp); the second half is -15 bp and
+  the daily-clustered t is negative (-2.3), i.e. a few busy days carry the average.
+- Candidate B (LightGBM): -25.6 bp on its internal test months; VALIDATE -8.5 bp
+  (t -1.9). Fail. Base on VALIDATE: -7 to -10 bp for every exit.
+- Holdout not used. Buying the VWAP reclaim is no better than shorting the rejection:
+  price moves after VWAP crossings in weak stocks are not predictable enough to beat
+  even 6-12 bp of round-trip costs.

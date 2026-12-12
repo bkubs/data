@@ -36,3 +36,5 @@
 {"ts": "2026-12-12T22:16:17", "study": "vwap_reject", "periods": ["explore", "validate"], "run": 30, "depth": 0.005, "sltp": [[0.005, 0.005], [0.005, 0.01], [0.01, 0.01], [0.01, 0.02]]}
 {"ts": "2026-12-12T22:29:18", "study": "vwap_reject2_train", "variants": 111, "candidates": ["A", "B"]}
 {"ts": "2026-12-12T22:29:29", "study": "vwap_reject2_eval", "period": "validate", "pass": {"B LightGBM / EOD": false}}
+{"ts": "2026-12-12T22:40:50", "study": "vwap_reclaim_train", "variants": 185}
+{"ts": "2026-12-12T22:40:58", "study": "vwap_reclaim_eval", "period": "validate", "pass": {"B LightGBM / EOD": false}}
