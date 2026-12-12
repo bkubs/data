@@ -551,3 +551,19 @@ Primary (WEAK, E2 reject-confirmed, hold to close):
   "rejections" that look obvious on a chart are the minority, and they're not
   predictable at the touch.
 - Fails; holdout not used.
+
+### Refinement round (plan `vwap_reject2_plan.md`): `vwap_reject2_train.md`, `vwap_reject2_validate.md`
+
+Eight pre-named filters (market below its VWAP, stock red on the day, low-volume rally,
+deeper / longer below VWAP, afternoon, strong downtrend, rejection wick) and a
+bar-high stop with a 2R target. TRAIN = explore period only.
+
+- 108 variants (8 single filters + 28 pairs, x 3 exits): **0 qualify** (>= 1,000 trades
+  and positive in both train halves). Best: market-below-VWAP (+ wick), about -4 bp per
+  trade market-neutral vs. -9 bp unfiltered; near zero in the second half of train, still
+  negative overall. So candidate A does not exist.
+- Candidate B (LightGBM on the features, top 20% of predictions): +0.5 bp on its
+  internal test months (t -0.1); on VALIDATE -4.6 bp (t -1.2) vs. -5.5 bp unfiltered.
+  Fail.
+- Holdout not used. The VWAP-rejection short in weak stocks has no edge in this data,
+  with or without these filters.
