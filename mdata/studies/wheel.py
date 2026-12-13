@@ -204,7 +204,7 @@ def main() -> None:
     bh = {}
     for u in unds:
         x = pl.DataFrame({"date": cal}).join(px.filter(pl.col("ticker") == u).select("date", "ret_tr"), on="date", how="left")
-        r = x["ret_tr"].fill_null(0).to_numpy()
+        r = x["ret_tr"].fill_null(0).to_numpy().copy()
         r[0] = 0
         bh[u] = 100_000 * np.cumprod(1 + r)
     rows, per, logs = [], [], []

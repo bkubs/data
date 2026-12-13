@@ -721,3 +721,29 @@ Random 5% of stock-minutes for training (6.6M rows, Dec 2024-Feb 2026), 10% for 
 - **Tickers:**
   - y_cc: 1,235 of 1,321 tickers are FDR-significant. Accuracy falls with liquidity, from 56.7% in the least-liquid fifth (ADV ~$34M) to 53.4% in the most liquid (~$630M), i.e. it is strongest where spreads are widest. Top names include STRL, CACI, ARW, WSO, BAP and MKL (61-64%).
   - y_oc: 0 of 1,074 tickers are FDR-significant (best ~53%).
+
+## Wheel strategy (plan: results/wheel_plan.md; code: mdata/studies/wheel.py)
+
+Option daily bars from Massive (the plan's options history is a rolling 2 years): 2024-12-13 to 2026-12-04.
+SPY, QQQ, IWM plus the 40 most-traded stocks as of 2024-12-12.
+Rules: sell ~35-day, 0.30-delta cash-secured puts; if assigned, sell 0.30-delta covered calls; hold every leg to expiry.
+Fills at the daily close minus 3% (no option quotes on this plan) plus $0.65/contract; idle cash earns T-bills.
+
+| variant | 40 stocks CAGR / Sharpe / maxDD | SPY+QQQ+IWM CAGR / Sharpe / maxDD |
+|---|---|---|
+| W1 primary (0.30 delta, hold) | 3.7% / 0.05 / -17.8% | 7.3% / 0.30 / -15.9% |
+| W2 +50% profit-take | 3.6% / 0.05 / -19.2% | 5.7% / 0.18 / -17.0% |
+| W3 0.20 delta | 7.7% / 0.29 / -16.0% | 8.5% / 0.41 / -12.4% |
+| W4 calls never below assignment price | 11.1% / 0.45 / -18.2% | 14.1% / 0.69 / -16.4% |
+| W1 slippage 0% / 6% | 4.4% / 2.9% | 7.7% / 7.0% |
+| **Buy & hold** | **19.3% / 0.61 / -27.4%** | **11.1% / 0.42 / -21.7%** |
+
+- **Premiums:** 2.4% of the stock price per ~33-day leg, for puts and calls alike. 28% of puts were assigned and 31% of calls called away.
+- **Return and risk:** the wheel roughly halves volatility and cuts drawdown by about a third, but it gave up most of the upside.
+  - On the 40 stocks it returned 3.7% a year versus 19.3% for buy and hold, below T-bills on a risk-adjusted basis.
+  - The big winners show the cap: MU +172% held vs +17% wheeled, AMD +91% vs +9%, DELL +78% vs -3%.
+  - The losers show the downside is not avoided, only trimmed: MSTR -49%, COIN -39%, MARA -27%, ORCL -29%.
+- **What helped:** never writing calls below the assignment price (W4) roughly tripled CAGR versus W1. It avoids locking in losses by having shares called away cheaply just before a rebound; the April 2025 V-shaped rebound shows this at its clearest.
+  - W4 was a pre-registered variant, but it is judged on one 2-year path, so treat it as a hypothesis rather than a result.
+- **Where it beat buy and hold:** on flat or choppy names (AMZN, TSLA, UBER, COST, WMT, PFE) the wheel won on both return and Sharpe; on trending names it lost.
+- **Caveats:** 2 years, one market path, fills estimated without quotes, and early assignment ignored.
