@@ -25,6 +25,8 @@ CACHE.mkdir(parents=True, exist_ok=True)
 EXCLUDE = {"GOOG", "BRK.A", "TTAN", "PANW", "NFLX", "NOW", "CRWD"}
 ETFS = ["SPY", "QQQ", "IWM"]
 api = MassiveREST()
+SPLITS = pl.read_parquet(C.REF_DIR / "splits.parquet").filter(pl.col("execution_date").is_between(START, END)) \
+    .select("ticker", "execution_date", k=pl.col("split_to") / pl.col("split_from"))
 
 VARIANTS = {
     "W1 (35d, 0.30 delta, hold)": dict(delta=0.30, take=None, slip=0.03, basis_floor=False),
@@ -123,6 +125,8 @@ def sleeve(und, px, cal, rf, v):
     S = dict(zip(S_["date"], S_["close"]))
     D = dict(zip(S_["date"], S_["div"].fill_null(0)))
     V = dict(zip(S_["date"], S_["vol"]))
+    sp = SPLITS.filter(pl.col("ticker") == und)
+    SPL = {a: b for a, b in zip(sp["execution_date"], sp["k"])}
     cash, sh, basis, opt, last_end = 100_000.0, 0.0, None, None, None
     eq, log = [], []
     for i, d in enumerate(cal):
@@ -130,6 +134,12 @@ def sleeve(und, px, cal, rf, v):
             eq.append(eq[-1] if eq else cash)
             continue
         s = S[d]
+        if d in SPL:  # forward/reverse split: scale shares, basis and any open contract (OCC-style adjustment)
+            k = SPL[d]
+            sh *= k
+            basis = basis / k if basis else basis
+            if opt:
+                opt.update(K=opt["K"] / k, q=opt["q"] * k, mark=opt["mark"] / k, fill=opt["fill"] / k, bars={})
         cash *= 1 + rf.get(d, 0.0)
         if sh > 0 and D.get(d, 0) > 0:
             cash += sh * D[d]

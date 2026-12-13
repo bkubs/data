@@ -752,3 +752,27 @@ Fills at the daily close minus 3% (no option quotes on this plan) plus $0.65/con
 
 Fix: expiry ties (two expiries equally close to 35 days) were broken by Python set order, which changes run to run. They now go to the earlier expiry, results are identical across runs, and the table above uses the fixed run (ETF W1 moved from 7.3% to 8.4%).
 Profit-taking (results/wheel_profit_take.md, code wheel_takeprofit.py): buying back at 80% of max profit raised W1 slightly on stocks (3.7 -> 4.8%) but lowered it on ETFs (8.4 -> 7.3%) and lowered W4 on both. It beat hold-to-expiry on 23 of 43 underlyings, i.e. a coin flip. 50% profit-take was worse everywhere.
+
+### Wheel on 15 more ETFs (robustness; code: mdata/studies/wheel_etfs.py, table: results/wheel_etfs.md)
+
+Bug fixed first: XLB, XLE, XLK, XLU and XLY split 2:1 on 2025-12-05, and the simulator used raw prices, so the split looked like a 50% crash. It now scales shares, assignment basis and open contracts on split dates, OCC-style. The original 43 names had no splits and are unaffected.
+
+| group | strategy | CAGR | vol | Sharpe | maxDD | 2025 | 2026 YTD |
+|---|---|---|---|---|---|---|---|
+| SPY QQQ IWM | Buy & hold | 11.1% | 20.0% | 0.42 | -21.7% | +17.1% | +9.0% |
+| SPY QQQ IWM | W1 hold | 8.4% | 12.9% | 0.38 | -15.9% | +5.7% | +12.1% |
+| SPY QQQ IWM | W4 calls >= assignment | 15.2% | 14.9% | 0.75 | -16.4% | +19.4% | +11.9% |
+| 15 other ETFs | Buy & hold | 12.0% | 12.2% | 0.66 | -11.3% | +18.2% | +8.8% |
+| 15 other ETFs | W1 hold | 8.4% | 7.9% | 0.54 | -8.8% | +10.9% | +6.5% |
+| 15 other ETFs | W4 calls >= assignment | 12.1% | 8.7% | 0.89 | -8.7% | +16.3% | +8.5% |
+
+- **On the 15 ETFs it was not run on before:**
+  - W4 matched buy-and-hold on return with about 70% of the volatility (Sharpe 0.89 vs 0.66). It beat buy-and-hold's CAGR on 8 of 15 and its Sharpe on 11 of 15.
+  - W1 lost about 3.6 points a year but still had lower volatility.
+- **Index ETFs:** W4's lead over buy-and-hold on SPY/QQQ/IWM came almost all in 2025 (+19.4% vs +17.1%, a year containing the April crash and V-shaped rebound). In 2026 it roughly matched buy-and-hold.
+- **Losers:**
+  - GLD: -3.5% wheeled vs +19.6% held. Gold doubled, then fell 25% after the puts were assigned near the top.
+  - XLK: +8% vs +17%.
+  - EEM and XLV also trailed.
+- **Winners:** TLT, IEF, XLF, XLU, XLB and XLY, which were flat, range-bound or recovering.
+- **Conclusion:** on ETFs the wheel with the calls-never-below-assignment rule looks like a lower-volatility substitute for holding, not a source of extra return. One 2-year path; not confirmed.
