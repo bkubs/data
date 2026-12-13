@@ -98,7 +98,7 @@ def pick(und, cp, d, S, sig, r, delta, kmin=None):
     cs = chain(und, cp, d, lo, hi)
     if not cs:
         return None
-    exps = sorted({c["expiration_date"] for c in cs}, key=lambda e: abs((date.fromisoformat(e) - d).days - 35))
+    exps = sorted({c["expiration_date"] for c in cs}, key=lambda e: (abs((date.fromisoformat(e) - d).days - 35), e))
     e = exps[0]
     cs = [c for c in cs if c["expiration_date"] == e and (kmin is None or c["strike_price"] >= kmin)]
     cs = sorted(cs, key=lambda c: abs(c["strike_price"] - k_est))[:12]

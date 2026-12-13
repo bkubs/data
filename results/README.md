@@ -731,11 +731,13 @@ Fills at the daily close minus 3% (no option quotes on this plan) plus $0.65/con
 
 | variant | 40 stocks CAGR / Sharpe / maxDD | SPY+QQQ+IWM CAGR / Sharpe / maxDD |
 |---|---|---|
-| W1 primary (0.30 delta, hold) | 3.7% / 0.05 / -17.8% | 7.3% / 0.30 / -15.9% |
-| W2 +50% profit-take | 3.6% / 0.05 / -19.2% | 5.7% / 0.18 / -17.0% |
-| W3 0.20 delta | 7.7% / 0.29 / -16.0% | 8.5% / 0.41 / -12.4% |
-| W4 calls never below assignment price | 11.1% / 0.45 / -18.2% | 14.1% / 0.69 / -16.4% |
-| W1 slippage 0% / 6% | 4.4% / 2.9% | 7.7% / 7.0% |
+| W1 primary (0.30 delta, hold) | 3.7% / 0.05 / -17.8% | 8.4% / 0.38 / -15.9% |
+| W2 +50% profit-take | 3.5% / 0.04 / -19.3% | 5.7% / 0.18 / -17.0% |
+| +80% profit-take (post hoc) | 4.8% / 0.12 / -19.7% | 7.3% / 0.30 / -17.2% |
+| W3 0.20 delta | 7.7% / 0.29 / -16.0% | 7.9% / 0.35 / -12.4% |
+| W4 calls never below assignment price | 11.1% / 0.45 / -18.2% | 15.2% / 0.75 / -16.4% |
+| W4 + 80% profit-take (post hoc) | 9.2% / 0.35 / -20.5% | 13.0% / 0.62 / -18.6% |
+| W1 slippage 0% / 6% | 4.5% / 3.0% | 8.8% / 8.0% |
 | **Buy & hold** | **19.3% / 0.61 / -27.4%** | **11.1% / 0.42 / -21.7%** |
 
 - **Premiums:** 2.4% of the stock price per ~33-day leg, for puts and calls alike. 28% of puts were assigned and 31% of calls called away.
@@ -747,3 +749,6 @@ Fills at the daily close minus 3% (no option quotes on this plan) plus $0.65/con
   - W4 was a pre-registered variant, but it is judged on one 2-year path, so treat it as a hypothesis rather than a result.
 - **Where it beat buy and hold:** on flat or choppy names (AMZN, TSLA, UBER, COST, WMT, PFE) the wheel won on both return and Sharpe; on trending names it lost.
 - **Caveats:** 2 years, one market path, fills estimated without quotes, and early assignment ignored.
+
+Fix: expiry ties (two expiries equally close to 35 days) were broken by Python set order, which changes run to run. They now go to the earlier expiry, results are identical across runs, and the table above uses the fixed run (ETF W1 moved from 7.3% to 8.4%).
+Profit-taking (results/wheel_profit_take.md, code wheel_takeprofit.py): buying back at 80% of max profit raised W1 slightly on stocks (3.7 -> 4.8%) but lowered it on ETFs (8.4 -> 7.3%) and lowered W4 on both. It beat hold-to-expiry on 23 of 43 underlyings, i.e. a coin flip. 50% profit-take was worse everywhere.
