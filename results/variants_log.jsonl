@@ -52,3 +52,5 @@
 {"ts": "2026-12-12T23:27:29", "study": "mr", "period": "validate", "only": null}
 {"ts": "2026-12-12T23:27:48", "study": "mr", "period": "explore", "only": ["C"]}
 {"ts": "2026-12-12T23:27:53", "study": "mr", "period": "validate", "only": ["C"]}
+{"ts": "2026-12-13T23:10:32", "study": "nn1m", "period": "validate"}
+{"ts": "2026-12-13T23:11:31", "study": "nn1m", "period": "holdout"}

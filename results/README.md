@@ -688,3 +688,36 @@ The well-known ETF patterns still win often (60-70%) but net about zero per trad
 Bias caught: limit entries look strong against the universe (B1 E_LIMIT2 t=3.3) but *random* stocks bought with the same 2%-below limit also show +0.27% (t=4.4). A 2% limit fill usually comes on a market-down day, and part of that move happens before the fill. So limit-entry excess is benchmarked from the entry-day open, and judged only against the matched random control. On that basis the edge is +0.26% (t 1.8) in explore and gone in validate.
 
 **C. Weekly industry-relative reversal, decile L/S (ADV >= $50M)**: gross +31 bp/wk (t 1.4) explore, +39 bp/wk (t 1.7) validate. The reversal effect is real but turnover is 84%/week, and costs take ~25 bp/wk: net +6 bp (t 0.3) and +14 bp (t 0.6). Max drawdown -35%. It fails on costs, not on signal; it would need execution cost well below 5 bp/side.
+
+## Next-minute direction classifier (plan: results/nn1m_plan.md; code: mdata/studies/nn1m_features.py, nn1m.py)
+
+Common stocks with prior close >= $20, regular hours 09:35-15:58, earnings -1/0/+1 and early-close days excluded.
+Random 5% of stock-minutes for training (6.6M rows, Dec 2024-Feb 2026), 10% for validate (Mar-Aug 2026, 6.1M) and holdout (Sep-Dec 2026, run once).
+41 causal features; MLP 256-128-64 vs logistic and LightGBM. Two labels:
+- **y_cc:** next close vs this close. Includes bid-ask bounce, so it is not tradable.
+- **y_oc:** next bar's open to close, the part you can capture by acting on the next print.
+
+| label | model | validate AUC | acc | holdout AUC | acc | top-10% conf. tradable bp/trade (val / hold) |
+|---|---|---|---|---|---|---|
+| y_cc | logistic | 0.566 | 54.9% | - | - | 0.10 |
+| y_cc | MLP | 0.590 | 55.8% | 0.585 | 55.5% | 0.24 / 0.28 |
+| y_cc | LightGBM | 0.588 | 55.7% | 0.583 | 55.4% | 0.31 / 0.31 |
+| y_oc | logistic | 0.507 | 50.5% | - | - | 0.20 |
+| y_oc | MLP | 0.513 | 50.9% | 0.515 | 51.0% | 0.65 / 0.63 |
+| y_oc | LightGBM | 0.512 | 50.9% | 0.514 | 51.0% | 0.62 / 0.64 |
+
+- **Predictive: yes, highly significant and stable out of sample.**
+  - The NN beats logistic regression, and LightGBM matches the NN.
+- **Tradable: no.**
+  - The y_cc models predict 7.6-9 bp of close-to-close move on their top decile, but only ~0.3 bp survives from the next print; the rest is bid-ask bounce.
+  - Even the model trained on the tradable label earns 0.6 bp per trade on its most confident 10%.
+  - That is roughly 3x below a 2 bp round trip, and the spread at these names is 2-10 bp.
+- **Features (y_cc):**
+  - close vs the bar's own VWAP (by far the top: a close above the bar VWAP was likely a print at the ask);
+  - SPY/QQQ last-minute return (index leads single stocks);
+  - dollar volume;
+  - close location in the bar.
+- **Features (y_oc):** SPY last-minute return, then dollar volume, price, last 2-5 minute returns, time of day and cross-sectional market move.
+- **Tickers:**
+  - y_cc: 1,235 of 1,321 tickers are FDR-significant. Accuracy falls with liquidity, from 56.7% in the least-liquid fifth (ADV ~$34M) to 53.4% in the most liquid (~$630M), i.e. it is strongest where spreads are widest. Top names include STRL, CACI, ARW, WSO, BAP and MKL (61-64%).
+  - y_oc: 0 of 1,074 tickers are FDR-significant (best ~53%).
