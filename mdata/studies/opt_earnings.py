@@ -144,6 +144,12 @@ def one(ev: dict, rf: dict) -> dict | None:
     T = max((date.fromisoformat(exp) - d0).days, 0.5) / 365
     out = {"ticker": tk, "entry": d0, "react": d1, "exp": exp, "S0": S0, "move_pct": move / S0, "S_x1": S_x1, "S_x2": S_x2,
            "iv_atm": O.iv(S0, katm, T, rf.get(d0, 0.04), pc, "call"), "skip": None}
+    kinfo = {v: (k, "call") for k, v in calls.items()} | {v: (k, "put") for k, v in puts.items()}
+
+    def intr(t, sx):
+        k, cp = kinfo[t]
+        return max(sx - k, 0) if cp == "call" else max(k - sx, 0)
+
     legs = {"E1": [(-1, calls[katm]), (-1, puts[katm])]}
     if kp_s and kc_s:
         legs["E2"] = [(-1, calls[kc_s]), (-1, puts[kp_s])]
@@ -154,10 +160,13 @@ def one(ev: dict, rf: dict) -> dict | None:
         e_px = [O.px_at(bars(t), d0, ENTRY_M) for _, t in lg]
         if not all(e_px):
             continue
-        for xn, xm in (("X1", X1_M), ("X2", X2_M)):
-            x_px = [O.px_at(bars(t), d1, xm, back=15, fwd=45) for _, t in lg]
-            if not all(x_px):
+        for xn, xm, sx in (("X1", X1_M, S_x1), ("X2", X2_M, S_x2)):
+            if not sx:
                 continue
+            # no print near the exit: value the leg at intrinsic (stock at that minute) instead of dropping the event,
+            # which would bias toward quiet outcomes (big moves leave legs deep ITM/OTM and thinly traded)
+            x_px = [O.px_at(bars(t), d1, xm, back=15, fwd=15) or max(intr(t, sx), 0.01) for _, t in lg]
+            out[f"{name}_{xn}_filled"] = sum(1 for _, t in lg if O.px_at(bars(t), d1, xm, back=15, fwd=15) is None)
             for slip in (0.0, 0.03, 0.06):
                 # sell (side -1) at entry for shorts -> cash in; buy back at exit
                 cash = sum(-sd * O.fill(p, sd, slip) for (sd, _), p in zip(lg, e_px)) \

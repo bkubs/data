@@ -776,3 +776,54 @@ Bug fixed first: XLB, XLE, XLK, XLU and XLY split 2:1 on 2025-12-05, and the sim
   - EEM and XLV also trailed.
 - **Winners:** TLT, IEF, XLF, XLU, XLB and XLY, which were flat, range-bound or recovering.
 - **Conclusion:** on ETFs the wheel with the calls-never-below-assignment rule looks like a lower-volatility substitute for holding, not a source of extra return. One 2-year path; not confirmed.
+
+## Option strategies (plan: results/opt_plan.md; code: mdata/studies/optlib.py, opt_*.py)
+
+Massive option bars from 2024-12-13 to 2026-12-04, split into H1 (to 2025-11) and H2.
+Fills at the last trade -/+ 3% (no quotes on this plan), $0.65/contract; 0% and 6% shown for sensitivity.
+
+**Fixes made during the run (deviations from the plan, all documented in code):**
+- **Credit study:**
+  - Daily mark-to-market on last-trade prices was unusable for multi-leg trades: stale wing prints gave fake swings (IWM put spreads showed 1,076% vol) and fake profit-take/stop triggers.
+  - Management exits now fire only on days when every leg printed.
+  - The portfolio books P&L at exit, and per-trade statistics are primary.
+- **Earnings:**
+  - Exits with no option print near the exit minute were first dropped. That was survivorship bias: dropped events averaged -1.17%, and it inflated the straddle-at-close result from about +0.2% to +0.46%.
+  - Missing exit legs are now valued at intrinsic.
+- **Earnings timing:** taken from SEC 8-K acceptance times (data.sec.gov, generic client name).
+- **Memory:** the per-day stock-price cache is restricted to the tickers each day needs.
+
+**1. Earnings IV crush** (2,623 events, liquid stocks):
+- Options imply a median 6.9% move; the realised median to the reaction-day close was 4.7%, and the realised move exceeded the implied in 35% of events.
+- Before costs the short straddle earns only +0.16% (exit 10:00) to +0.27% (exit at close) of the stock price per event. At 3% slip it is -0.31% / -0.20%.
+- The primary, an iron condor exiting at 10:00, is -4.9% of risk per trade (t -4.2).
+- **FAIL.** The premium is real but smaller than four option spreads.
+
+**2. 30-60 DTE credit structures (weekly ladder):**
+- Primary, SPY iron condor closed at 50% profit or 21 DTE: -2.2% of risk per trade (t -0.9). At 0% slip +1.3%, at 6% -5.5%.
+- No spread or condor is reliably positive. 50% profit-taking and stop-losses made results worse.
+- Cash-secured 0.20-delta short puts (S4) beat T-bills in both halves (SPY 5.9% CAGR vs 4.3% T-bill, Sharpe 0.73), but the per-trade t is only 0.8.
+- IWM strangles held to expiry did well (22.6% CAGR, Sharpe 1.6, H1 and H2 both positive), but QQQ strangles lost. Treat as one-path luck, not a result.
+- **FAIL on the primary.**
+
+**3. 0DTE iron condors** (SPY/QQQ, about 480 days each, hold-to-close rows only; the stop and take-profit rows use stale minute prints and are not trusted):
+- Primary, SPY 10-delta at 10:00: +0.8% of risk per trade at 3% slip (t 1.0). **FAIL.**
+- Not pre-registered as primary: the 20-delta condor opened at 14:00 and held to the close was +2.6% of risk (t 3.2) on SPY and +2.8% (t 2.9) on QQQ, positive in both halves and at 6% slip.
+  - It is one of about 24 variants at 3% slip, so it needs fresh data before trusting.
+  - The worst day loses about 100% of risk.
+
+**4. Hedges (SPY):**
+
+| Strategy | Cost vs buy-and-hold | Feb 19 - Apr 8 2025 drop | Max drawdown |
+|---|---|---|---|
+| Buy and hold | - | -18.8% | -18.8% |
+| 5% OTM monthly put | 3.7 pts/yr | -12.7% | -12.7% |
+| 10% OTM put | 1.7 pts/yr | -15.9% | -15.9% |
+| Collars | 5.8-6.4 pts/yr | -11.7% | -11.7% |
+
+- QQQ hedges cost more: 6.4 points a year for the 5% put and over 10 points a year for collars.
+- Monthly protection limits a crash but does not remove it: the strike resets each month, so a slow two-month slide still passes through.
+
+**5. VRP filter** (trade only when IV/RV >= 1.1):
+- Did not help. Trades taken with high IV/RV averaged worse than the rest (for example iron condors held to expiry -4.0% vs +7.2% of risk), and the Spearman correlation of IV/RV with trade return was -0.02.
+- **FAIL.**
