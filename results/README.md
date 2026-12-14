@@ -827,3 +827,14 @@ Fills at the last trade -/+ 3% (no quotes on this plan), $0.65/contract; 0% and 
 **5. VRP filter** (trade only when IV/RV >= 1.1):
 - Did not help. Trades taken with high IV/RV averaged worse than the rest (for example iron condors held to expiry -4.0% vs +7.2% of risk), and the Spearman correlation of IV/RV with trade return was -0.02.
 - **FAIL.**
+
+### 0DTE iron condors on single stocks (plan: results/opt_0dte_stocks_plan.md; code: opt_0dte_stocks.py)
+
+- **Sample:** the 40 most-traded stocks, earnings days excluded. Same-day expiries existed on 187 days (mostly Fridays), giving 2,300-3,800 condors per variant.
+- **Primary, 14:00 Z2 (20 delta) at 6% slip:** -3.2% of risk per trade (t -2.2), negative in both halves (-5.0% and -2.1%). Only 23% of stocks were positive. **FAIL.**
+- **Every variant is negative:**
+  - all 12 combinations of entry time, delta and slippage;
+  - even 3% slip is -2.0% to -3.2%;
+  - the best case, 10:00 Z2 at 3%, is -2.0% (t -0.6).
+- **Why:** stock options pay less relative to the risk (average credit $18-61 against $218-273 of risk) and single stocks jump on idiosyncratic news, so the losses are bigger. Index condors benefit from diversification: an index moves less than its stocks do on their own.
+- **Per stock:** the few positive names (V, TGT, BAC, COST) have 5-26 trades each, which is noise. The heavily traded names (TSLA, NVDA, AAPL, AMZN, META, MSFT, AMD, MU) are all negative.
