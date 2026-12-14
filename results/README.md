@@ -838,3 +838,45 @@ Fills at the last trade -/+ 3% (no quotes on this plan), $0.65/contract; 0% and 
   - the best case, 10:00 Z2 at 3%, is -2.0% (t -0.6).
 - **Why:** stock options pay less relative to the risk (average credit $18-61 against $218-273 of risk) and single stocks jump on idiosyncratic news, so the losses are bigger. Index condors benefit from diversification: an index moves less than its stocks do on their own.
 - **Per stock:** the few positive names (V, TGT, BAC, COST) have 5-26 trades each, which is noise. The heavily traded names (TSLA, NVDA, AAPL, AMZN, META, MSFT, AMD, MU) are all negative.
+
+## Data update to 2026-12-11 (mdata/update.py)
+
+An incremental updater appends new days without re-downloading history:
+- reference data is appended (new symbols, dividends, earnings 8-Ks; splits refreshed);
+- grouped daily bars and minute bars are fetched for the new range only (data/raw_rest_upd/);
+- the clean per-day bars are built, then daily.parquet and daily_long.parquet are rebuilt.
+
+Added 2026-12-07 to 2026-12-11: about 8,200 tickers a day. Run with:
+`python -m mdata.update --start A --end B && python -m mdata.build_daily && python -m mdata.daily_long`
+
+## Low-float premarket runners (plan: results/runners_plan.md; code: mdata/studies/runners.py)
+
+- **Events:** 3,715 in explore and validate (Dec 2024 to Aug 2026). Each is a common stock at $1-20 trading at least 20% above the prior close in the premarket, with at least 500k shares and at least a normal full day's volume traded premarket. The holdout was not opened.
+- **Float:** shares outstanding as of the event date, from Massive.
+- **Fills:** at the real bid and ask from Massive quotes (buy at the ask, sell at the bid). Median entry spread 0.7-1.0%.
+
+**What happens after the alert** (float <= 20M):
+- They open a median +20% above the prior close, then fall a median 4-5% from the open to the close.
+- 59-63% close below their open.
+- About 75-79% never trade above their premarket high during the regular session.
+- About half make their high of the day before 10:00.
+
+**Trades** (float <= 20M, net of spread; explore / validate):
+
+| trade | mean | median | win | t |
+|---|---|---|---|---|
+| Buy at the alert, sell at the open | -6.1% / -8.5% | -11% / -13% | 25% / 23% | -6.6 / -6.3 |
+| Buy the open, sell 10:30 (primary) | -2.7% / -1.3% | -4.9% / -2.9% | 30% / 36% | -5.2 / -2.2 |
+| Buy the open, sell 15:55 | -2.9% / -2.8% | -5.9% / -4.7% | 33% / 37% | -2.1 / -1.3 |
+| Short the open, cover 15:55 (primary) | +0.6% / +0.1% | +3.7% / +2.1% | 59% / 54% | -0.1 / -0.4 |
+| Short the open, cover 10:30 | +0.6% / -1.3% | +2.4% / +0.5% | 59% / 51% | 0.9 / -0.6 |
+
+**Conclusions:**
+- **Buying runners loses:** in every float bucket and at every exit. Chasing at the alert is worst, at -6% to -9% per trade.
+- **Fading them is not an edge either:**
+  - The typical short wins (median +2% to +4%), but squeezes of +100% or more (worst 1% at -110% to -130%) wipe out the mean.
+  - The mean is about 0 before borrow fees. Borrow on these names is usually expensive or unavailable, which turns it negative.
+- **Other float buckets:**
+  - The 5-20M short to 10:30 was +2.2% (t 2.8) in explore but -1.1% in validate.
+  - Floats over 20M behaved the same as the low floats.
+- **Verdict: nothing passes.** These alerts identify stocks that already moved; on average the move is over by the open.
