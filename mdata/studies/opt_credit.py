@@ -118,7 +118,7 @@ def run_trade(t: dict, S: dict, cal: list, mg: str, slip: float) -> tuple[list, 
             s = S[x]
             liab = sum(-sd * (max(s - k, 0) if cp == "call" else max(k - s, 0)) for sd, _, k, cp in legs)
             final, exit_day = cash - liab, x
-        elif mg != "M0_expiry" and x > t["d0"]:
+        elif mg != "M0_expiry" and x > t["d0"] and all(x in m for m in t["marks"]):  # manage only on fresh prints
             dte = (exp - x).days
             stop = mg == "M2_M1_plus_stop" and liab - credit_mid >= 2 * credit_mid
             if liab <= 0.5 * credit_mid or dte <= 21 or stop:
@@ -169,8 +169,7 @@ def main():
                 continue
             path, summ = run_trade(t, Smap[u], cal, mg, slip)
             k = RISK_PER / summ["risk"]
-            for x, dv in path:
-                pnl[idx[x]] += k * dv
+            pnl[idx[path[-1][0]]] += k * summ["pnl"]  # realized basis: last-trade marks are too stale for daily MTM
             n += 1
             if not filt:
                 per_trade.append(summ)
@@ -193,6 +192,18 @@ def main():
     tab = pl.DataFrame(rows)
     pt = pl.DataFrame(per_trade)
     pt.write_parquet(common.RESULTS_DIR / "opt_credit_trades.parquet")
+    ptm = pt.with_columns(mo=pl.col("d0").dt.truncate("1mo"), half=pl.col("d0").map_elements(O.half, return_dtype=pl.String))
+    prow = []
+    for k_, g in ptm.group_by("und", "struct", "mgmt", "slip", maintain_order=True):
+        r_ = dict(zip(("und", "struct", "mgmt", "slip"), k_)) | {"n": g.height, "mean_ret_on_risk_%": round(g["ret"].mean() * 100, 2),
+             "win": round((g["ret"] > 0).mean(), 3), "worst_%": round(g["ret"].min() * 100, 1),
+             "t_monthly": O.tstat(g.group_by("mo").agg(pl.col("ret").mean())["ret"])}
+        for h in ("H1", "H2"):
+            gh = g.filter(pl.col("half") == h)
+            r_[f"{h}_mean_%"] = round(gh["ret"].mean() * 100, 2)
+            r_[f"{h}_t"] = O.tstat(gh.group_by("mo").agg(pl.col("ret").mean())["ret"])
+        prow.append(r_)
+    ptab = pl.DataFrame(prow).sort("und", "struct", "mgmt", "slip")
     vrp = pt.filter(pl.col("slip") == 0.03, pl.col("ivrv").is_not_null()).with_columns(hi=pl.col("ivrv") >= 1.1) \
         .group_by("und", "struct", "mgmt", "hi").agg(pl.len().alias("n"), (pl.col("ret").mean() * 100).round(2).alias("mean_ret_on_risk_%"),
                                                      (pl.col("ret") > 0).mean().round(3).alias("win")).sort("und", "struct", "mgmt", "hi")
@@ -200,8 +211,9 @@ def main():
     pl.Config.set_tbl_cols(20)
     pl.Config.set_tbl_width_chars(260)
     print(tab)
+    print(ptab)
     print(vrp.filter(pl.col("mgmt") == "M1_50pct_21dte"))
-    (common.RESULTS_DIR / "opt_credit.md").write_text("# Credit structures (30-60 DTE weekly ladder) + VRP filter\n\n" + common.to_markdown(tab)
+    (common.RESULTS_DIR / "opt_credit.md").write_text("# Credit structures (30-60 DTE weekly ladder) + VRP filter\n\nPortfolio on realized basis (P&L booked at exit).\n\n" + common.to_markdown(tab) + "\n\n## Per trade (return on risk capital)\n\n" + common.to_markdown(ptab)
                                                      + "\n\n## Per-trade by IV/RV cohort\n\n" + common.to_markdown(vrp))
 
 
