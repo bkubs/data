@@ -85,6 +85,7 @@ def events() -> pl.DataFrame:
 
 
 _DAY: dict = {}
+NEED: dict = {}
 _LOCK = threading.Lock()
 
 
@@ -93,8 +94,8 @@ def _day(d):
         if d not in _DAY:
             f = C.CLEAN_DIR / "bars_1m" / f"{d}.parquet"
             mins = [m for t in (ENTRY_M, X1_M, X2_M) for m in range(t - 20, t + 1)]
-            x = pl.read_parquet(f, columns=["ticker", "minute_of_day", "close"]).filter(pl.col("minute_of_day").is_in(mins)) \
-                if f.exists() else pl.DataFrame()
+            x = pl.read_parquet(f, columns=["ticker", "minute_of_day", "close"]).filter(
+                pl.col("minute_of_day").is_in(mins), pl.col("ticker").is_in(list(NEED.get(d, ())))) if f.exists() else pl.DataFrame()
             _DAY[d] = {(a, b): c for a, b, c in x.iter_rows()} if x.height else {}
         return _DAY[d]
 
@@ -195,6 +196,9 @@ def summarize(r: pl.DataFrame) -> pl.DataFrame:
 def main():
     ev = events()
     print("events", ev.height, flush=True)
+    for tk, a, b in ev.select("ticker", "entry", "react").iter_rows():
+        NEED.setdefault(a, set()).add(tk)
+        NEED.setdefault(b, set()).add(tk)
     rf = O.rf_daily()
     with ThreadPoolExecutor(24) as ex:
         res = [x for x in ex.map(lambda e: one(e, rf), ev.iter_rows(named=True)) if x]
