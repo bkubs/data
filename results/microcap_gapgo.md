@@ -1277,7 +1277,7 @@ up>=100%, no catalyst (as before): 560 days (156 in 2017-21)
   - **Excluding days flagged by the split audit** (26 days) changes almost nothing.
   - **Excluding the first-10-minute spikes** shrinks the 2022-26 edge to about zero for most rules: the E2 rules fall from +0.10 and +0.145R to +0.01 and +0.05R, and are negative at worst costs.
   - **The 20%-off-high rule** stays positive: +0.14R in 2022-26 (+0.09R at worst costs).
-  - **Spikes at 7:00 or later** (230 days) are weaker still: +0.03R or less for most rules, and +0.08R for the 20%-off-high rule.
+  - **Spikes at 7:00 or later** (230 days) are weaker still: between -0.01R and +0.05R in 2022-26 for the E1, E2 and E3 5% rules, and +0.08R for the 20%-off-high rule.
   - **First-10-minute spikes alone** carry most of the edge: +0.24 to +0.30R in 2022-26. Those have no volume or news that the data can verify and need a short to be located at 4:00-4:10 a.m., so they are the hardest to trade.
 - **Selection and sample size.**
   - 18 subsets x 75 rules x 3 cost scenarios were examined.
