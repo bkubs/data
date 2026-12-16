@@ -1284,3 +1284,18 @@ up>=100%, no catalyst (as before): 560 days (156 in 2017-21)
   - The ">= 100% and no catalyst" subset was my reading of your question and not a post-hoc choice, but the best individual rules were picked from the tables.
   - Walk-forward picks do hold: the rule picked on 2017-21 for gaps of at least 100% with no catalyst (any float: E2, 15% stop, 2R target) made +0.21R, then +0.10R in 2022-26.
   - With about 400 trades in the test period, the confidence interval on R is roughly +/-0.08R.
+
+**Reading (reward-to-risk of 2:1 or more).** A 2R target (target distance twice the stop distance) helps wide stops but does not rescue tight ones. Pooled net R per trade over four entries, any float, up >= 100%, no catalyst, split-audit days removed (`gapgo_rr.py`):
+
+| Stop | No target | 1R | 1.5R | 2R | 3R | 2R: reached target / stopped |
+|---|---|---|---|---|---|---|
+| 5% | -0.19 | -0.53 | -0.51 | -0.49 | -0.43 | 28% / 71% |
+| 10% | +0.01 | -0.20 | -0.16 | -0.13 | -0.01 | 34% / 62% |
+| 15% | +0.08 | -0.08 | -0.03 | +0.05 | +0.09 | 31% / 54% |
+| 25% | +0.20 | +0.13 | +0.20 | +0.21 | +0.20 | 14% / 38% |
+| HOD+1% | +0.23 | 0.00 | +0.05 | +0.08 | +0.12 | 23% / 45% |
+
+- **Tight stops with a 2:1 target still lose** (5% stop with a 10% target: -0.49R; 10% stop with a 20% target: -0.13R). The target is reached in 28-34% of trades, just short of the one-in-three that 2:1 needs before costs, and then costs (about 0.15R at a 10% stop) push it negative. Under worst costs the 2R rows are -0.81R (5%), -0.29R (10%), -0.05R (15%), +0.15R (25%) and -0.10R (HOD+1%).
+- **With a 25% stop, 2R adds little.** It is a 50% drop that is reached in 14% of trades; the pooled result (+0.21R) is about the same as covering at 9:29 with no target (+0.20R). The edge in this strategy is the average drift to 9:29, not the target.
+- **Best 2R rules by entry:** sell after a 20% drop from the high with a 25% stop or HOD+1% stop (+0.22R to +0.24R, +0.18 to +0.26 in 2022-26); first lower-high break with a 25% stop (+0.22R); first lower-high break with a 15% stop (+0.14R, +0.12 in 2022-26, 31% hit rate).
+- **Without first-10-minute spikes:** 2R results are -0.54R (5%), -0.21R (10%), -0.01R (15%), +0.16R (25%) and +0.01R (HOD+1%). Under worst costs only the 25% stop stays positive (+0.10R).
