@@ -28,6 +28,18 @@ OUT = Path(__file__).resolve().parents[1] / "results" / "lev3x.md"
 TBILL = {2003: 0.010, 2004: 0.014, 2005: 0.032, 2006: 0.047, 2007: 0.049}
 
 
+def split_adjust(dv: pl.DataFrame, ticker: str) -> pl.DataFrame:
+    """The dividend feed gives cash per share as paid at the time, while the bars are adjusted to today's shares:
+    scale each dividend by from/to of every later split (otherwise funds with many splits, e.g. SSO or TQQQ,
+    get dividends that are several times too large)."""
+    sp = pl.read_parquet(DATA_DIR / "microcap" / "splits.parquet").filter(pl.col("ticker") == ticker)
+    f = np.ones(dv.height)
+    ex = dv["ex"].to_list()
+    for r in sp.iter_rows(named=True):
+        f *= np.array([r["split_from"] / r["split_to"] if e < r["execution_date"] else 1.0 for e in ex])
+    return dv.with_columns(pl.col("amt") * pl.Series(f))
+
+
 def tr_series(t: str, stitch: list[str] | None = None) -> pl.DataFrame:
     """Total-return index (reinvest dividends on the ex-date) from split-adjusted closes + cash dividends."""
     names = stitch or [t]
@@ -37,7 +49,7 @@ def tr_series(t: str, stitch: list[str] | None = None) -> pl.DataFrame:
                 ((pl.col("src") == "QQQQ") & (pl.col("date") <= dt.date(2011, 3, 22))) |
                 ((pl.col("src") == "QQQ") & (pl.col("date") >= dt.date(2011, 3, 23))))
         b = b.filter(keep)
-    dv = pl.concat([pl.read_parquet(D / f"{n}_divs.parquet") for n in names if (D / f"{n}_divs.parquet").exists()]) \
+    dv = pl.concat([split_adjust(pl.read_parquet(D / f"{n}_divs.parquet"), n) for n in names if (D / f"{n}_divs.parquet").exists()]) \
         .group_by("ex").agg(pl.col("amt").sum())
     b = b.join(dv, left_on="date", right_on="ex", how="left").with_columns(pl.col("amt").fill_null(0.0)).sort("date")
     b = b.with_columns(((pl.col("close") + pl.col("amt")) / pl.col("close").shift(1) - 1).alias("r"))
@@ -57,6 +69,9 @@ def build(idx_name: str, stitch: list[str] | None, fund: str, ret_cost: float | 
     df = idx.join(cs, on="date").sort("date")
     # calibrate the annual cost against the real fund over their common history
     real = tr_series(fund).select("date", pl.col("r").alias("rf")).drop_nulls("rf")
+    # a few days in the provider's history are corrupt: drop days where the fund differs from 3x the index by > 5 points
+    bad = df.join(real, on="date").drop_nulls().filter((pl.col("rf") - 3 * pl.col("ri")).abs() > 0.05)
+    real = real.join(bad.select("date"), on="date", how="anti")
     cmp = df.join(real, on="date").drop_nulls()
     def synth(cost, d):
         return 3 * d["ri"].to_numpy() - 2 * d["rc"].to_numpy() - cost / 252
@@ -180,8 +195,9 @@ def main() -> None:
             sens.append({"index": name, "average": f"{n}-day", **metrics(dts, eq, rc, pos, sw)})
         # real funds
         d2 = df.drop_nulls("rf")
+        dfr = df.with_columns(pl.col("rf").fill_null(pl.col("r3")))   # corrupt days replaced by the synthetic return
         for lab, kw in (("real fund, buy and hold", dict(filt=False)), ("real fund, 200-day filter (signal from the full index history)", dict())):
-            dts, eq, pos, sw = run(df, "rf", start=d2["date"].min(), **kw) if kw.get("filt", True) is False else run(df.with_columns(pl.col("rf").fill_null(0.0)), "rf", start=d2["date"].min())
+            dts, eq, pos, sw = run(dfr, "rf", start=d2["date"].min(), **kw)
             real_rows.append({"fund": fu, "strategy": lab, **metrics(dts, eq, rc, pos, sw)})
     L += ["### How well the synthetic 3x funds match the real ones\n", md(pl.DataFrame(fits)),
           "\n### Whole period (2003-09 start; the filter strategies start after the 200-day warm-up, about 2004-06)\n", md(pl.DataFrame(rows)),
