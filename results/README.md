@@ -277,3 +277,7 @@ The earlier long-side reports predate this audit, so their already-negative resu
   - Half of the eventual +20% winners first traded below the entry day's low, and 30% went more than 5% below entry.
   - Rules picked on 2017-21 lose in 2022-26.
   - No stop is positive out of sample, apart from wide-stop rows whose small positions leave the account mostly in T-bills.
+- **Pre-market short study (`gapgo_short.py`):** shorting the spike fade with every position covered by 9:29. A 5-15% stop is stopped out 43-70% of the time and loses.
+  - Only a 25% stop is near break-even, and a handful of such rules are positive in all three periods under base costs.
+  - Costs of about 0.8-1.0% per side erase the edge, and the walk-forward pick on 2017-21 loses on 2022-26.
+  - Borrow availability, pre-market spreads and gap-through stop fills (up to -134% on a position) are not fully modeled.
