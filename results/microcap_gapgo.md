@@ -998,3 +998,289 @@ The base-cost pick (E2, stop pct 15%, target 1) by year:
   - **Stop fills:** a pre-market buy-stop on a thin stock can fill far above the stop (the 1-minute bars here show gaps of -97% to -134% on some trades).
   - **Pattern-day-trader rule:** if it still applies at your broker, a margin account under $25k is limited to 3 day trades in 5 days. This strategy takes about 1,100 trades a year.
   - **Pre-market news halts** can still trap a short, though they are rarer than regular-session LULD halts.
+
+## Follow-up: short-side spikes by size of the move and catalyst
+
+Rules and costs as in `gapgo_short.py`; spike-day subsets and the catalyst definition in `gapgo_catalyst.py`.
+
+### Spike days in each subset
+
+| set | spike days | 2017-21 | 2022-26 |
+|---|---|---|---|
+| any float / all / any | 7673 | 2150 | 5523 |
+| any float / all / no catalyst | 5836 | 1742 | 4094 |
+| any float / all / catalyst | 1837 | 408 | 1429 |
+| any float / up >= 100% / any | 727 | 205 | 522 |
+| any float / up >= 100% / no catalyst | 560 | 156 | 404 |
+| any float / up >= 100% / catalyst | 167 | 49 | 118 |
+| any float / up >= 200% / any | 131 | 34 | 97 |
+| any float / up >= 200% / no catalyst | 100 | 24 | 76 |
+| any float / up >= 200% / catalyst | 31 | 10 | 21 |
+| float < 20M / all / any | 5064 | 1107 | 3957 |
+| float < 20M / all / no catalyst | 3999 | 920 | 3079 |
+| float < 20M / all / catalyst | 1065 | 187 | 878 |
+| float < 20M / up >= 100% / any | 524 | 125 | 399 |
+| float < 20M / up >= 100% / no catalyst | 412 | 97 | 315 |
+| float < 20M / up >= 100% / catalyst | 112 | 28 | 84 |
+| float < 20M / up >= 200% / any | 93 | 24 | 69 |
+| float < 20M / up >= 200% / no catalyst | 74 | 17 | 57 |
+| float < 20M / up >= 200% / catalyst | 19 | 7 | 12 |
+
+### How many of the 75 rules make money, by subset and cost scenario (net R per trade > 0)
+
+| subset | costs | rules | median trades / rule | mean R (all rules) | positive 2017-21 | positive 2022-26 | positive in both |
+|---|---|---|---|---|---|---|---|
+| float < 20M / all / catalyst | base | 75 | 1052 | -0.31 | 2 | 1 | 0 |
+| float < 20M / up >= 50% / no catalyst | base | 75 | 1579 | -0.251 | 12 | 15 | 3 |
+| any float / up >= 100% / any | base | 75 | 716 | -0.124 | 27 | 37 | 24 |
+| float < 20M / all / any | base | 75 | 4990 | -0.28 | 4 | 4 | 1 |
+| float < 20M / up >= 100% / any | base | 75 | 520 | -0.206 | 11 | 28 | 11 |
+| float < 20M / all / no catalyst | base | 75 | 3938 | -0.272 | 4 | 6 | 1 |
+| float < 20M / up >= 100% / no catalyst | base | 75 | 410 | -0.158 | 16 | 35 | 14 |
+| any float / all / catalyst | base | 75 | 1804 | -0.266 | 14 | 4 | 4 |
+| any float / up >= 100% / no catalyst | base | 75 | 553 | -0.075 | 32 | 40 | 29 |
+| any float / up >= 50% / no catalyst | base | 75 | 2099 | -0.19 | 21 | 21 | 12 |
+| float < 20M / up >= 50% / any | base | 75 | 2009 | -0.262 | 10 | 14 | 1 |
+| float < 20M / up >= 50% / catalyst | base | 75 | 430 | -0.305 | 7 | 6 | 0 |
+| any float / all / any | base | 75 | 7531 | -0.239 | 16 | 10 | 3 |
+| any float / up >= 100% / catalyst | base | 75 | 163 | -0.296 | 4 | 5 | 2 |
+| any float / all / no catalyst | base | 75 | 5727 | -0.231 | 17 | 10 | 3 |
+| any float / up >= 50% / any | base | 75 | 2719 | -0.2 | 21 | 20 | 11 |
+| any float / up >= 50% / catalyst | base | 75 | 620 | -0.238 | 18 | 16 | 7 |
+
+Worst costs (1% slippage, 1% locate fee):
+
+| subset | costs | rules | median trades / rule | mean R (all rules) | positive 2017-21 | positive 2022-26 | positive in both |
+|---|---|---|---|---|---|---|---|
+| float < 20M / up >= 50% / any | worst | 75 | 2009 | -0.425 | 5 | 1 | 0 |
+| any float / all / any | worst | 75 | 7531 | -0.403 | 0 | 0 | 0 |
+| any float / all / catalyst | worst | 75 | 1804 | -0.431 | 0 | 0 | 0 |
+| any float / all / no catalyst | worst | 75 | 5727 | -0.395 | 1 | 0 | 0 |
+| any float / up >= 50% / no catalyst | worst | 75 | 2099 | -0.352 | 10 | 11 | 2 |
+| any float / up >= 100% / any | worst | 75 | 716 | -0.284 | 10 | 22 | 9 |
+| float < 20M / up >= 50% / catalyst | worst | 75 | 430 | -0.469 | 2 | 1 | 0 |
+| any float / up >= 100% / no catalyst | worst | 75 | 553 | -0.234 | 15 | 32 | 14 |
+| float < 20M / all / any | worst | 75 | 4990 | -0.443 | 0 | 0 | 0 |
+| float < 20M / all / no catalyst | worst | 75 | 3938 | -0.435 | 0 | 0 | 0 |
+| any float / up >= 100% / catalyst | worst | 75 | 163 | -0.459 | 2 | 0 | 0 |
+| float < 20M / up >= 100% / any | worst | 75 | 520 | -0.368 | 4 | 16 | 3 |
+| float < 20M / up >= 50% / no catalyst | worst | 75 | 1579 | -0.414 | 5 | 0 | 0 |
+| any float / up >= 50% / catalyst | worst | 75 | 620 | -0.401 | 6 | 4 | 0 |
+| any float / up >= 50% / any | worst | 75 | 2719 | -0.363 | 8 | 8 | 1 |
+| float < 20M / all / catalyst | worst | 75 | 1052 | -0.474 | 0 | 0 | 0 |
+| float < 20M / up >= 100% / no catalyst | worst | 75 | 410 | -0.319 | 9 | 21 | 7 |
+
+Best costs (0.3% slippage, no locate fee):
+
+| subset | costs | rules | median trades / rule | mean R (all rules) | positive 2017-21 | positive 2022-26 | positive in both |
+|---|---|---|---|---|---|---|---|
+| any float / all / catalyst | best | 75 | 1804 | -0.13 | 43 | 19 | 17 |
+| float < 20M / up >= 50% / any | best | 75 | 2009 | -0.127 | 19 | 27 | 11 |
+| float < 20M / up >= 50% / no catalyst | best | 75 | 1579 | -0.116 | 19 | 30 | 12 |
+| any float / all / no catalyst | best | 75 | 5727 | -0.096 | 45 | 29 | 28 |
+| any float / up >= 100% / any | best | 75 | 716 | 0.009 | 42 | 52 | 40 |
+| float < 20M / up >= 100% / no catalyst | best | 75 | 410 | -0.025 | 21 | 44 | 19 |
+| float < 20M / all / catalyst | best | 75 | 1052 | -0.174 | 26 | 10 | 4 |
+| any float / up >= 100% / catalyst | best | 75 | 163 | -0.161 | 18 | 14 | 7 |
+| float < 20M / up >= 50% / catalyst | best | 75 | 430 | -0.169 | 17 | 25 | 5 |
+| float < 20M / up >= 100% / any | best | 75 | 520 | -0.072 | 20 | 42 | 18 |
+| any float / up >= 100% / no catalyst | best | 75 | 553 | 0.058 | 48 | 54 | 45 |
+| float < 20M / all / any | best | 75 | 4990 | -0.145 | 22 | 22 | 10 |
+| float < 20M / all / no catalyst | best | 75 | 3938 | -0.137 | 21 | 23 | 10 |
+| any float / up >= 50% / catalyst | best | 75 | 620 | -0.102 | 44 | 36 | 32 |
+| any float / up >= 50% / no catalyst | best | 75 | 2099 | -0.055 | 35 | 43 | 32 |
+| any float / all / any | best | 75 | 7531 | -0.103 | 45 | 28 | 27 |
+| any float / up >= 50% / any | best | 75 | 2719 | -0.065 | 39 | 41 | 34 |
+
+### Pooled by stop, any float / up >= 100% / no catalyst, base costs
+
+| stop | n | stopped % | gross % | net R | R 2017-21 | R 2022-26 |
+|---|---|---|---|---|---|---|
+| HOD+1% | 8022 | 46.2 | 6.23 | 0.076 | -0.059 | 0.126 |
+| pct 10% | 8022 | 61.9 | 0.95 | -0.134 | -0.106 | -0.145 |
+| pct 15% | 8022 | 53.1 | 2.46 | 0.014 | -0.035 | 0.032 |
+| pct 25% | 8022 | 38 | 6.21 | 0.162 | 0.08 | 0.192 |
+| pct 5% | 8022 | 74.5 | 0.04 | -0.464 | -0.544 | -0.435 |
+
+### Pooled by stop, any float / up >= 100% / any, base costs
+
+| stop | n | stopped % | gross % | net R | R 2017-21 | R 2022-26 |
+|---|---|---|---|---|---|---|
+| HOD+1% | 10326 | 47.3 | 5.17 | 0.023 | -0.084 | 0.063 |
+| pct 10% | 10326 | 62.4 | 0.55 | -0.175 | -0.152 | -0.184 |
+| pct 15% | 10326 | 54 | 1.78 | -0.032 | -0.072 | -0.017 |
+| pct 25% | 10326 | 38.5 | 5.1 | 0.117 | 0.051 | 0.142 |
+| pct 5% | 10326 | 74.9 | -0.25 | -0.523 | -0.581 | -0.502 |
+
+### Pooled by stop, any float / all / no catalyst, base costs
+
+| stop | n | stopped % | gross % | net R | R 2017-21 | R 2022-26 |
+|---|---|---|---|---|---|---|
+| HOD+1% | 77913 | 46.1 | 1.77 | -0.172 | -0.221 | -0.153 |
+| pct 10% | 77913 | 55.2 | 0.05 | -0.222 | -0.135 | -0.256 |
+| pct 15% | 77913 | 43.9 | 0.87 | -0.089 | -0.036 | -0.109 |
+| pct 25% | 77913 | 28.5 | 2.21 | 0.004 | 0.006 | 0.003 |
+| pct 5% | 77913 | 70.2 | -0.64 | -0.598 | -0.521 | -0.628 |
+
+### Pooled by stop, any float / all / catalyst, base costs
+
+| stop | n | stopped % | gross % | net R | R 2017-21 | R 2022-26 |
+|---|---|---|---|---|---|---|
+| HOD+1% | 23700 | 45 | 1.08 | -0.205 | -0.214 | -0.202 |
+| pct 10% | 23700 | 53 | -0.18 | -0.243 | -0.131 | -0.272 |
+| pct 15% | 23700 | 40.8 | 0.51 | -0.112 | -0.06 | -0.125 |
+| pct 25% | 23700 | 24.6 | 1.55 | -0.022 | -0.001 | -0.027 |
+| pct 5% | 23700 | 68.9 | -0.82 | -0.631 | -0.481 | -0.671 |
+
+### Best rule per subset picked on 2017-21 (base costs, >= 60 trades), then 2022-26
+
+| subset | picked on 2017-21 | R 2017-21 | n 2017-21 | R 2022-26 | n 2022-26 |
+|---|---|---|---|---|---|
+| any float / all / any | E2, pct 15%, tgt 1 | 0.061 | 2092 | -0.074 | 5439 |
+| any float / all / no catalyst | E2, pct 15%, tgt 1 | 0.076 | 1697 | -0.079 | 4030 |
+| any float / all / catalyst | E3 20%, HOD+1%, tgt 1 | 0.046 | 124 | -0.076 | 744 |
+| any float / up >= 50% / any | E2, pct 10%, tgt 2 | 0.141 | 780 | -0.133 | 1939 |
+| any float / up >= 50% / no catalyst | E2, pct 10%, tgt 2 | 0.156 | 633 | -0.149 | 1466 |
+| any float / up >= 50% / catalyst | E3 20%, HOD+1%, tgt 1 | 0.139 | 63 | 0.007 | 313 |
+| any float / up >= 100% / any | E3 20%, HOD+1%, tgt 1 | 0.146 | 145 | 0.129 | 440 |
+| any float / up >= 100% / no catalyst | E2, pct 15%, tgt 2 | 0.21 | 151 | 0.103 | 402 |
+| float < 20M / all / any | E2, pct 15%, tgt 1 | 0.022 | 1077 | -0.093 | 3913 |
+| float < 20M / all / no catalyst | E2, pct 15%, tgt 1 | 0.029 | 898 | -0.096 | 3040 |
+| float < 20M / all / catalyst | E3 10%, HOD+1%, tgt none | 0.001 | 147 | -0.212 | 829 |
+| float < 20M / up >= 50% / any | E3 20%, HOD+1%, tgt 1 | 0.091 | 251 | -0.015 | 1244 |
+| float < 20M / up >= 50% / no catalyst | E3 20%, HOD+1%, tgt 1 | 0.091 | 219 | -0.013 | 989 |
+| float < 20M / up >= 50% / catalyst | E3 10%, HOD+1%, tgt none | 0.01 | 77 | -0.16 | 338 |
+| float < 20M / up >= 100% / any | E3 20%, HOD+1%, tgt 1 | 0.104 | 84 | 0.074 | 347 |
+| float < 20M / up >= 100% / no catalyst | E2, pct 15%, tgt 2 | 0.129 | 97 | 0.091 | 313 |
+
+### $13k account on the cleanest subsets, 1% risk per trade (rules chosen after seeing the tables, so optimistic)
+
+| subset | rule | costs | trades 2022-26 | R 2017-21 | R 2022-26 | t (days, all years) | win % | worst trade % | acct CAGR 2022-26 % | acct MaxDD % |
+|---|---|---|---|---|---|---|---|---|---|---|
+| any float / up >= 100% / no catalyst | E2, pct 15%, tgt 2 | base | 402 | 0.21 | 0.103 | 2.49 | 46.5 | -18.1 | 7.3 | -18 |
+| any float / up >= 100% / no catalyst | E2, pct 15%, tgt 2 | worst | 402 | 0.111 | 0.001 | 0.88 | 45.6 | -19.9 | -1 | -26.9 |
+| any float / up >= 100% / no catalyst | E2, pct 25%, tgt 1 | base | 402 | 0.143 | 0.145 | 3.68 | 62.2 | -28.2 | 11.6 | -10.4 |
+| any float / up >= 100% / no catalyst | E2, pct 25%, tgt 1 | worst | 402 | 0.086 | 0.087 | 2.25 | 61.1 | -30.1 | 6.6 | -14.1 |
+| any float / up >= 100% / no catalyst | E3 5%, pct 25%, tgt 1 | base | 402 | 0.014 | 0.129 | 2.13 | 59.3 | -28 | 11 | -11.8 |
+| any float / up >= 100% / no catalyst | E3 5%, pct 25%, tgt 1 | worst | 402 | -0.045 | 0.07 | 0.76 | 58.4 | -29.9 | 6 | -13.6 |
+| any float / up >= 100% / no catalyst | E3 20%, HOD+1%, tgt 1 | base | 352 | 0.178 | 0.16 | 4.41 | 64.7 | -101.9 | 11.7 | -8.1 |
+| any float / up >= 100% / no catalyst | E3 20%, HOD+1%, tgt 1 | worst | 352 | 0.129 | 0.109 | 3.19 | 63.6 | -104.4 | 7.9 | -10.6 |
+| float < 20M / up >= 100% / no catalyst | E2, pct 15%, tgt 2 | base | 313 | 0.129 | 0.091 | 1.72 | 45.9 | -17.9 | 5 | -17.8 |
+| float < 20M / up >= 100% / no catalyst | E2, pct 15%, tgt 2 | worst | 313 | 0.029 | -0.012 | 0.34 | 44.9 | -19.8 | -1.5 | -24.6 |
+| float < 20M / up >= 100% / no catalyst | E2, pct 25%, tgt 1 | base | 313 | 0.074 | 0.141 | 2.91 | 62 | -28 | 8.9 | -11 |
+| float < 20M / up >= 100% / no catalyst | E2, pct 25%, tgt 1 | worst | 313 | 0.017 | 0.083 | 1.69 | 60.7 | -29.9 | 5.1 | -15.3 |
+| float < 20M / up >= 100% / no catalyst | E3 5%, pct 25%, tgt 1 | base | 315 | -0.174 | 0.083 | 0.46 | 56 | -28 | 5.5 | -9.2 |
+| float < 20M / up >= 100% / no catalyst | E3 5%, pct 25%, tgt 1 | worst | 315 | -0.236 | 0.024 | -0.7 | 55.5 | -29.9 | 1.7 | -11.1 |
+| float < 20M / up >= 100% / no catalyst | E3 20%, HOD+1%, tgt 1 | base | 278 | 0.119 | 0.098 | 2.79 | 62 | -70 | 5.8 | -10.7 |
+| float < 20M / up >= 100% / no catalyst | E3 20%, HOD+1%, tgt 1 | worst | 278 | 0.069 | 0.046 | 1.76 | 61.2 | -72.2 | 2.8 | -15.1 |
+
+### Robustness: any float, spike up >= 100%, no catalyst, base and worst costs (R per trade)
+
+```
+
+up>=100%, no catalyst (as before): 560 days (156 in 2017-21)
+   E2 pct15% t2 base  trades  553 (22-26: 402)  R 17-21 +0.210  R 22-26 +0.103  net% +1.98
+   E2 pct15% t2 worst trades  553 (22-26: 402)  R 17-21 +0.111  R 22-26 +0.001  net% +0.47
+   E2 pct25% t1 base  trades  553 (22-26: 402)  R 17-21 +0.143  R 22-26 +0.145  net% +3.60
+   E2 pct25% t1 worst trades  553 (22-26: 402)  R 17-21 +0.086  R 22-26 +0.087  net% +2.17
+   E3 5% pct25% t1 base  trades  553 (22-26: 402)  R 17-21 +0.014  R 22-26 +0.129  net% +2.44
+   E3 5% pct25% t1 worst trades  553 (22-26: 402)  R 17-21 -0.045  R 22-26 +0.070  net% +0.97
+   E3 20% hod0% t1 base  trades  467 (22-26: 352)  R 17-21 +0.178  R 22-26 +0.160  net% +5.50
+   E3 20% hod0% t1 worst trades  467 (22-26: 352)  R 17-21 +0.129  R 22-26 +0.109  net% +4.07
+   E1 pct25% t1 base  trades  560 (22-26: 404)  R 17-21 +0.006  R 22-26 +0.118  net% +2.17
+   E1 pct25% t1 worst trades  560 (22-26: 404)  R 17-21 -0.053  R 22-26 +0.060  net% +0.71
+
+  excl. split-audit flagged days: 534 days (152 in 2017-21)
+   E2 pct15% t2 base  trades  527 (22-26: 380)  R 17-21 +0.219  R 22-26 +0.115  net% +2.15
+   E2 pct15% t2 worst trades  527 (22-26: 380)  R 17-21 +0.121  R 22-26 +0.013  net% +0.65
+   E2 pct25% t1 base  trades  527 (22-26: 380)  R 17-21 +0.155  R 22-26 +0.154  net% +3.86
+   E2 pct25% t1 worst trades  527 (22-26: 380)  R 17-21 +0.098  R 22-26 +0.097  net% +2.43
+   E3 5% pct25% t1 base  trades  527 (22-26: 380)  R 17-21 +0.035  R 22-26 +0.152  net% +2.97
+   E3 5% pct25% t1 worst trades  527 (22-26: 380)  R 17-21 -0.024  R 22-26 +0.094  net% +1.52
+   E3 20% hod0% t1 base  trades  448 (22-26: 335)  R 17-21 +0.189  R 22-26 +0.165  net% +5.78
+   E3 20% hod0% t1 worst trades  448 (22-26: 335)  R 17-21 +0.139  R 22-26 +0.114  net% +4.36
+   E1 pct25% t1 base  trades  534 (22-26: 382)  R 17-21 +0.028  R 22-26 +0.139  net% +2.69
+   E1 pct25% t1 worst trades  534 (22-26: 382)  R 17-21 -0.030  R 22-26 +0.081  net% +1.23
+
+  excl. spikes in first 10 min (>4:10): 362 days (131 in 2017-21)
+   E2 pct15% t2 base  trades  355 (22-26: 229)  R 17-21 +0.165  R 22-26 +0.013  net% +1.00
+   E2 pct15% t2 worst trades  355 (22-26: 229)  R 17-21 +0.066  R 22-26 -0.090  net% -0.51
+   E2 pct25% t1 base  trades  355 (22-26: 229)  R 17-21 +0.129  R 22-26 +0.049  net% +1.93
+   E2 pct25% t1 worst trades  355 (22-26: 229)  R 17-21 +0.073  R 22-26 -0.010  net% +0.48
+   E3 5% pct25% t1 base  trades  355 (22-26: 229)  R 17-21 +0.037  R 22-26 +0.081  net% +1.62
+   E3 5% pct25% t1 worst trades  355 (22-26: 229)  R 17-21 -0.022  R 22-26 +0.022  net% +0.16
+   E3 20% hod0% t1 base  trades  301 (22-26: 205)  R 17-21 +0.201  R 22-26 +0.143  net% +6.32
+   E3 20% hod0% t1 worst trades  301 (22-26: 205)  R 17-21 +0.153  R 22-26 +0.093  net% +4.91
+   E1 pct25% t1 base  trades  362 (22-26: 231)  R 17-21 +0.029  R 22-26 +0.070  net% +1.38
+   E1 pct25% t1 worst trades  362 (22-26: 231)  R 17-21 -0.029  R 22-26 +0.011  net% -0.09
+
+  only spikes 5:00 or later: 305 days (118 in 2017-21)
+   E2 pct15% t2 base  trades  298 (22-26: 185)  R 17-21 +0.058  R 22-26 +0.005  net% +0.38
+   E2 pct15% t2 worst trades  298 (22-26: 185)  R 17-21 -0.042  R 22-26 -0.097  net% -1.14
+   E2 pct25% t1 base  trades  298 (22-26: 185)  R 17-21 +0.073  R 22-26 +0.036  net% +1.25
+   E2 pct25% t1 worst trades  298 (22-26: 185)  R 17-21 +0.016  R 22-26 -0.023  net% -0.20
+   E3 5% pct25% t1 base  trades  298 (22-26: 185)  R 17-21 -0.015  R 22-26 +0.073  net% +0.99
+   E3 5% pct25% t1 worst trades  298 (22-26: 185)  R 17-21 -0.074  R 22-26 +0.014  net% -0.48
+   E3 20% hod0% t1 base  trades  249 (22-26: 164)  R 17-21 +0.163  R 22-26 +0.146  net% +6.05
+   E3 20% hod0% t1 worst trades  249 (22-26: 164)  R 17-21 +0.114  R 22-26 +0.095  net% +4.63
+   E1 pct25% t1 base  trades  305 (22-26: 187)  R 17-21 -0.004  R 22-26 +0.059  net% +0.88
+   E1 pct25% t1 worst trades  305 (22-26: 187)  R 17-21 -0.063  R 22-26 +0.001  net% -0.60
+
+  only spikes 7:00 or later: 230 days (92 in 2017-21)
+   E2 pct15% t2 base  trades  224 (22-26: 136)  R 17-21 +0.027  R 22-26 -0.008  net% +0.09
+   E2 pct15% t2 worst trades  224 (22-26: 136)  R 17-21 -0.072  R 22-26 -0.110  net% -1.43
+   E2 pct25% t1 base  trades  224 (22-26: 136)  R 17-21 +0.066  R 22-26 +0.027  net% +1.06
+   E2 pct25% t1 worst trades  224 (22-26: 136)  R 17-21 +0.010  R 22-26 -0.032  net% -0.38
+   E3 5% pct25% t1 base  trades  224 (22-26: 136)  R 17-21 -0.072  R 22-26 +0.051  net% +0.07
+   E3 5% pct25% t1 worst trades  224 (22-26: 136)  R 17-21 -0.131  R 22-26 -0.007  net% -1.40
+   E3 20% hod0% t1 base  trades  185 (22-26: 120)  R 17-21 +0.172  R 22-26 +0.083  net% +4.78
+   E3 20% hod0% t1 worst trades  185 (22-26: 120)  R 17-21 +0.124  R 22-26 +0.031  net% +3.36
+   E1 pct25% t1 base  trades  230 (22-26: 138)  R 17-21 -0.075  R 22-26 +0.051  net% +0.01
+   E1 pct25% t1 worst trades  230 (22-26: 138)  R 17-21 -0.135  R 22-26 -0.008  net% -1.47
+
+  only first-10-min spikes: 182 days (21 in 2017-21)
+   E2 pct15% t2 base  trades  182 (22-26: 161)  R 17-21 +0.543  R 22-26 +0.236  net% +4.07
+   E2 pct15% t2 worst trades  182 (22-26: 161)  R 17-21 +0.448  R 22-26 +0.135  net% +2.57
+   E2 pct25% t1 base  trades  182 (22-26: 161)  R 17-21 +0.309  R 22-26 +0.295  net% +7.41
+   E2 pct25% t1 worst trades  182 (22-26: 161)  R 17-21 +0.253  R 22-26 +0.239  net% +6.01
+   E3 5% pct25% t1 base  trades  182 (22-26: 161)  R 17-21 +0.023  R 22-26 +0.237  net% +5.32
+   E3 5% pct25% t1 worst trades  182 (22-26: 161)  R 17-21 -0.037  R 22-26 +0.180  net% +3.88
+   E3 20% hod0% t1 base  trades  154 (22-26: 137)  R 17-21 +0.117  R 22-26 +0.195  net% +4.60
+   E3 20% hod0% t1 worst trades  154 (22-26: 137)  R 17-21 +0.062  R 22-26 +0.143  net% +3.16
+   E1 pct25% t1 base  trades  182 (22-26: 161)  R 17-21 +0.023  R 22-26 +0.224  net% +5.03
+   E1 pct25% t1 worst trades  182 (22-26: 161)  R 17-21 -0.037  R 22-26 +0.167  net% +3.59
+```
+
+**Reading (size of the move and catalyst).** Restricting the short side to big, catalyst-free spikes helps a lot, but the best evidence rests on a small part of the sample.
+- **Size matters.**
+  - Pooled over all 75 rules (any float, base costs), mean net R is -0.24 for all spikes and -0.20 for gaps of at least 50%.
+  - For gaps of at least 100% the mean is -0.12, and for gaps of at least 100% with no catalyst it is -0.075.
+  - 29 of 75 rules are positive in both 2017-21 and 2022-26 for the last group, against 3 of 75 for all spikes.
+  - Gaps of at least 200% (131 days, 100 with no catalyst) are too few to judge; those subsets were skipped below 150 days.
+- **Catalyst matters in the direction you expected.** Spikes with news or an 8-K or offering filing do not fade: pooled mean R is -0.30 for gaps of at least 100% with a catalyst, with 2 of 75 rules positive in both periods. Catalyst-free spikes fade.
+- **The stop has to be wide.** On gaps of at least 100% with no catalyst (any float, base costs), pooled net R by stop:
+
+  | Stop | Stopped out | Net R |
+  |---|---|---|
+  | 5% | 74% | -0.46 |
+  | 10% | 62% | -0.13 |
+  | 15% | 53% | +0.01 |
+  | 25% | 38% | +0.16 |
+  | HOD+1% | 46% | +0.08 |
+
+- **Best rules, any float, gap of at least 100%, no catalyst (1% risk per trade, 2022-26):**
+  - Sell after the first lower-high bar breaks (E2), 25% stop, 1R target: +0.14R per trade, t = 3.7 over all years, 62% winners, +11.6% a year on a $13k account with a 10% drawdown. Under worst costs (1% slippage, 1% locate fee), +0.09R and +6.6% a year.
+  - Sell after a 20% drop from the high of the day, stop 1% above that high, 1R target: +0.16R per trade, t = 4.4. Its worst trade was -102% of the position, from a gap through the stop.
+  - Only about 400 trades in 2022-26, roughly 80 a year; a 25% stop at 1% risk sizes each position at only 4% of equity (about $520).
+- **Check: split days and spikes that exist at the first print.**
+  - 238 of the 727 gaps of at least 100% already exist at the 4:00-4:10 prints. They could be news that Massive's feed and EDGAR missed, or unrecorded reverse splits.
+  - **Excluding days flagged by the split audit** (26 days) changes almost nothing.
+  - **Excluding the first-10-minute spikes** shrinks the 2022-26 edge to about zero for most rules: the E2 rules fall from +0.10 and +0.145R to +0.01 and +0.05R, and are negative at worst costs.
+  - **The 20%-off-high rule** stays positive: +0.14R in 2022-26 (+0.09R at worst costs).
+  - **Spikes at 7:00 or later** (230 days) are weaker still: +0.03R or less for most rules, and +0.08R for the 20%-off-high rule.
+  - **First-10-minute spikes alone** carry most of the edge: +0.24 to +0.30R in 2022-26. Those have no volume or news that the data can verify and need a short to be located at 4:00-4:10 a.m., so they are the hardest to trade.
+- **Selection and sample size.**
+  - 18 subsets x 75 rules x 3 cost scenarios were examined.
+  - The ">= 100% and no catalyst" subset was my reading of your question and not a post-hoc choice, but the best individual rules were picked from the tables.
+  - Walk-forward picks do hold: the rule picked on 2017-21 for gaps of at least 100% with no catalyst (any float: E2, 15% stop, 2R target) made +0.21R, then +0.10R in 2022-26.
+  - With about 400 trades in the test period, the confidence interval on R is roughly +/-0.08R.

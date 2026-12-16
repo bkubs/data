@@ -281,3 +281,7 @@ The earlier long-side reports predate this audit, so their already-negative resu
   - Only a 25% stop is near break-even, and a handful of such rules are positive in all three periods under base costs.
   - Costs of about 0.8-1.0% per side erase the edge, and the walk-forward pick on 2017-21 loses on 2022-26.
   - Borrow availability, pre-market spreads and gap-through stop fills (up to -134% on a position) are not fully modeled.
+- **Short-side spike filters (`gapgo_catalyst.py`, `gapgo_catalyst_robust.py`):**
+  - **Catalyst and size:** spikes with news or an 8-K or offering filing do not fade. Catalyst-free spikes up at least 100% fade enough to make a wide-stop short profitable after costs: about +0.14R per trade, +7-12% a year at 1% risk on a $13k account.
+  - **Fragility:** most of that edge comes from spikes already present at the 4:00-4:10 prints; without them it falls to about zero, except for one rule.
+  - **Constraints:** each position is small (about 4% of equity), about 80 trades a year, and it needs shares located pre-market.
