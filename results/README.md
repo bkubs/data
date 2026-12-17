@@ -880,3 +880,28 @@ Added 2026-12-07 to 2026-12-11: about 8,200 tickers a day. Run with:
   - The 5-20M short to 10:30 was +2.2% (t 2.8) in explore but -1.1% in validate.
   - Floats over 20M behaved the same as the low floats.
 - **Verdict: nothing passes.** These alerts identify stocks that already moved; on average the move is over by the open.
+
+## Relative strength vs SPY as a cushion (plan: results/rs_plan.md; code: mdata/studies/rs.py; tables: results/rs_results.md)
+
+**Setup:**
+- **Universe:** common stock with a close >= $10 and ADV >= $20M, earnings days excluded.
+- **Signal:** RS20 = the stock's 20-day return minus SPY's. RS5 and RS60 are also reported.
+- **Ranking:** deciles each day (D10 strongest, D1 weakest).
+- **Beta:** 60-day beta to SPY, used for beta-hedged returns.
+
+**Part 1, next day by decile, split by SPY's direction** (RS20, beta-hedged, explore / validate / test):
+- On SPY-down days, D10 beat D1 by +18 / +17 / **-11** bp (t 1.4 / 2.0 / -1.3).
+- On SPY-up days, D10 lagged D1 by -19 / -25 / -0.3 bp.
+- Unconditionally, D10 - D1 was -4 / -4 / -5 bp (t about -0.5 to -0.9).
+- **Reading:** in 2017-2023 weak stocks moved more than their measured beta in both directions: they fell further on down days and rose further on up days. That is symmetric extra sensitivity, not a cushion: averaged over all days it is zero, and you only know which kind of day it was after the close. In 2024-2026 even that pattern reversed on down days. RS5 and RS60 look the same.
+
+**Part 2, tradable intraday version** (buy D10 at 10:00 on days SPY is down >= 0.3% at 10:00, or short D1 when SPY is up >= 0.3%; exit 15:55; 5 bp per side; explore / validate):
+
+| trade | vs universe same day | beta-hedged net | days |
+|---|---|---|---|
+| Buy strong stocks on red days | +1.0 / +3.9 bp (t 0.1 / 0.3) | -13.6 / -4.7 bp | 69 / 33 |
+| Short weak stocks on green days | -11.7 / +3.9 bp (t -1.4 / 0.3) | -23.6 / +4.1 bp | 92 / 44 |
+| Mirror: buy weak stocks on red days | +3.2 / -2.0 bp | | |
+
+- Strong stocks did no better than the average stock on red days, and weak stocks no worse on green days.
+- **Verdict: nothing passes.** Relative strength against SPY gave no cushion beyond what the stock's beta already implies. The holdout was not opened.

@@ -37,7 +37,7 @@ def period(dcol, periods):
 
 def signals() -> pl.DataFrame:
     d = pl.read_parquet(C.CLEAN_DIR / "daily_long.parquet", columns=["date", "ticker", "day_idx", "close", "ret_tr", "adv20", "type"]) \
-        .filter((pl.col("type") == "CS") | (pl.col("ticker") == "SPY")).sort("ticker", "date")
+        .filter((pl.col("type") == "CS") | (pl.col("ticker") == "SPY")).with_columns(pl.col("day_idx").cast(pl.Int64)).sort("ticker", "date")
     spy = d.filter(pl.col("ticker") == "SPY").select("date", pl.col("ret_tr").alias("rs_spy"))
     d = d.join(spy, on="date", how="left").with_columns(lr=pl.col("ret_tr").log1p(), lrs=pl.col("rs_spy").log1p())
     g = "ticker"
@@ -96,7 +96,7 @@ def day_prices(d: date):
         pl.col("session") == "rth", pl.col("minute_of_day").is_between(590, 599) | pl.col("minute_of_day").is_between(945, 954))
     p = b.with_columns(slot=pl.when(pl.col("minute_of_day") < 600).then(pl.lit("p10")).otherwise(pl.lit("p1555"))) \
         .sort("minute_of_day").group_by("ticker", "slot").agg(pl.col("close").last()).pivot(on="slot", index="ticker", values="close")
-    return p.with_columns(date=pl.lit(d)) if {"p10", "p1555"} <= set(p.columns) else None
+    return p.select("ticker", "p10", "p1555").with_columns(date=pl.lit(d)) if {"p10", "p1555"} <= set(p.columns) else None
 
 
 def part2(u: pl.DataFrame, holdout: bool) -> pl.DataFrame:
