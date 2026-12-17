@@ -929,3 +929,25 @@ Added 2026-12-07 to 2026-12-11: about 8,200 tickers a day. Run with:
 - On next-day SPY-down days, top minus bottom IR60 quintile was +3 / +10 bp (t 0.5 / 1.4). It was offset by -7 / -23 bp on up days.
 
 **Conclusion:** consistent relative strength in large caps tells you about the stock's beta and recent drift, not its future relative return. The test period was not opened.
+
+### Stocks holding up while SPY falls (plan: results/rs_divergence_plan.md; code: rs_divergence.py; table: rs_divergence_results.md)
+
+**Setup:**
+- **Formation:** weekly, on weeks when SPY's 10-day return is <= -3%. That gives 21 weeks in 11 episodes in explore (2017-21) and 21 weeks in 10 episodes in validate (2022-23).
+- **Groups:** HELD (stock 10-day return >= 0%), ROSE (>= +3%), FELL (worse than SPY).
+- **Benchmark:** beta-matched excess, i.e. hedged return minus stocks of the same beta quintile. 20 bp cost.
+
+**HELD, liquid universe** (beta-matched net, explore / validate):
+
+| horizon | return | t |
+|---|---|---|
+| 1 week | -0.32% / -0.62% | -2.1 / -3.2 |
+| 1 month (primary) | -0.11% / -0.69% | -0.3 / -1.5 |
+| 3 months | +0.93% / +0.07% | 1.2 / 0.1 |
+
+- **ROSE** was similar or worse: 1 month -0.18% / -0.86%.
+- **Large caps** (top 300) were the same: HELD 1 month +0.17% / -0.82%.
+- **Raw rebound:** over the following 1-4 weeks the stocks that held up lagged the universe (-0.2% to -0.8%), while those that fell hardest slightly led (+0.4% to +0.5%). That is a beta effect: the market bounces and high-beta names bounce most.
+- **Profile:** HELD stocks average beta 0.74-0.93 versus about 1.0-1.1 for the universe.
+
+**FAIL.** Holding up in a pullback does not predict outperformance afterwards. If anything they lag in the rebound. The 3-month number in explore (+0.9%, t 1.2) did not repeat in validate. Low power: about 10 episodes per period.
