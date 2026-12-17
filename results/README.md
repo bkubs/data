@@ -890,9 +890,10 @@ Added 2026-12-07 to 2026-12-11: about 8,200 tickers a day. Run with:
 - **Beta:** 60-day beta to SPY, used for beta-hedged returns.
 
 **Part 1, next day by decile, split by SPY's direction** (RS20, beta-hedged, explore / validate / test):
-- On SPY-down days, D10 beat D1 by +18 / +17 / **-11** bp (t 1.4 / 2.0 / -1.3).
-- On SPY-up days, D10 lagged D1 by -19 / -25 / -0.3 bp.
-- Unconditionally, D10 - D1 was -4 / -4 / -5 bp (t about -0.5 to -0.9).
+- On SPY-down days, D10 beat D1 by +13 / +17 / **-11** bp (t 1.7 / 2.0 / -1.3).
+- On SPY-up days, D10 lagged D1 by -15 / -25 / -0.3 bp.
+- Unconditionally, D10 - D1 was -3 / -4 / -5 bp (t about -0.5 to -0.9).
+- Fix: these numbers were first computed on a daily_long that the Dec-14 update had rebuilt from 2019-06 (the script's old default start). It is restored to 2016-12 and the default changed. Only this study ran on the short table; the explore column is now on the full period and the conclusion is unchanged.
 - **Reading:** in 2017-2023 weak stocks moved more than their measured beta in both directions: they fell further on down days and rose further on up days. That is symmetric extra sensitivity, not a cushion: averaged over all days it is zero, and you only know which kind of day it was after the close. In 2024-2026 even that pattern reversed on down days. RS5 and RS60 look the same.
 
 **Part 2, tradable intraday version** (buy D10 at 10:00 on days SPY is down >= 0.3% at 10:00, or short D1 when SPY is up >= 0.3%; exit 15:55; 5 bp per side; explore / validate):
@@ -905,3 +906,26 @@ Added 2026-12-07 to 2026-12-11: about 8,200 tickers a day. Run with:
 
 - Strong stocks did no better than the average stock on red days, and weak stocks no worse on green days.
 - **Verdict: nothing passes.** Relative strength against SPY gave no cushion beyond what the stock's beta already implies. The holdout was not opened.
+
+### Consistent relative strength in large caps (plan: results/rs_consistent_plan.md; code: rs_consistent.py)
+
+**Setup:**
+- **Universe:** the top 300 common stocks by 60-day dollar volume each day.
+- **Signals:**
+  - IR60 (primary): how steadily the beta-adjusted residual beat zero over 60 days, mean/sd x sqrt(60);
+  - WIN60: the share of the last 60 days the stock beat SPY;
+  - CONS_RS: RS60 > 0 and WIN60 in the top quintile.
+- **Holding:** monthly rebalance, 21-day hold, beta-hedged, 20 bp round trip.
+
+**A. Persistence (top quintile minus the large-cap average, net, explore / validate):**
+- IR60: -0.09% / -0.83% a month (t -0.25 / -1.83). Top minus bottom: -0.04% / -1.37%.
+- WIN60: -0.23% / -0.65%.
+- CONS_RS: -0.23% / -0.49%.
+- **FAIL.** Consistent outperformers did not keep outperforming once beta is removed; in 2022-23 they reversed.
+
+**B. Cushion:**
+- In months SPY fell more than 3% (9 + 5 months), the consistent-strength group fell about 0.8-2 points less than the average large cap in raw terms (for example IR60 -6.5% vs -7.3% in explore).
+- On a beta-hedged basis the difference was -0.4 to +0.1 points, i.e. the cushion came from lower beta, not from relative strength.
+- On next-day SPY-down days, top minus bottom IR60 quintile was +3 / +10 bp (t 0.5 / 1.4). It was offset by -7 / -23 bp on up days.
+
+**Conclusion:** consistent relative strength in large caps tells you about the stock's beta and recent drift, not its future relative return. The test period was not opened.
