@@ -31,7 +31,7 @@ OUT = C.CLEAN_DIR / "daily_long.parquet"
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--start", type=date.fromisoformat, default=date(2019, 6, 3))
+    ap.add_argument("--start", type=date.fromisoformat, default=date(2016, 12, 6))  # full grouped history
     a = ap.parse_args()
     files = sorted(p for p in GROUPED_DIR.glob("*.parquet") if date.fromisoformat(p.stem) >= a.start)
     g = pl.concat([pl.read_parquet(p) for p in files], how="diagonal_relaxed").filter(
