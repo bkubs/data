@@ -123,7 +123,7 @@ python -m pytest tests -q
 
 ## Put-selling scanner
 
-`scripts/put_scan.py` lists cash-secured put candidates (30-45 DTE, delta
+`scripts/put_scan.py` lists cash-secured put candidates (25-45 DTE, delta
 -0.15 to -0.30) on liquid, large-cap common stocks (200-day SMA and 52-week-high position flagged, not filtered),
 with return on collateral, cushion, IV vs realized vol and an earnings flag.
 Earnings: `covers_earnings` is `Y` when Nasdaq's calendar dates a release

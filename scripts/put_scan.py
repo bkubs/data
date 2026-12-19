@@ -1,4 +1,4 @@
-"""Cash-secured put scanner: decent stocks, decent premium, 30-45 DTE.
+"""Cash-secured put scanner: decent stocks, decent premium, 25-45 DTE.
 
 Pipeline (cheapest filters first, so the expensive option calls run on a
 short list):
@@ -60,7 +60,7 @@ NY = ZoneInfo("America/New_York")
 @dataclass
 class Settings:
     as_of: str | None = None           # None = latest completed session / live
-    min_dte: int = 30
+    min_dte: int = 25        # 25 reaches the monthly expiry when the 30-45 window holds only weeklies
     max_dte: int = 45
 
     # Underlying quality ("would I be OK owning 100 shares?")
