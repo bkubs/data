@@ -951,3 +951,37 @@ Added 2026-12-07 to 2026-12-11: about 8,200 tickers a day. Run with:
 - **Profile:** HELD stocks average beta 0.74-0.93 versus about 1.0-1.1 for the universe.
 
 **FAIL.** Holding up in a pullback does not predict outperformance afterwards. If anything they lag in the rebound. The 3-month number in explore (+0.9%, t 1.2) did not repeat in validate. Low power: about 10 episodes per period.
+
+## Martin Luk-style EMA swing strategy (plan: results/luk_plan.md; code: mdata/studies/luk.py; tables: results/luk_results.md)
+
+**Rules** (approximated from secondary descriptions of his method; the original articles could not be opened here):
+- **Leaders:** top 10% 63-day momentum, EMA9 > EMA21 > EMA50 with EMA50 rising, close > EMA21, close >= $10, ADV >= $20M.
+- **Setups:** S1, a pullback that tags the 9 EMA; S2, an inside day with the EMAs converged (EMA9 - EMA50 <= 6% of price).
+- **A (primary, minute bars, Dec 2024 to Aug 2026):**
+  - entry on a break of the 5-minute opening-range high before 11:00;
+  - stop at the low of the day at entry, checked minute by minute;
+  - exits: close below EMA9 (X9), close below EMA21 (X21), or 1/3 sold on day 3 with the rest trailed on EMA21 (XP);
+  - 10 bp per side.
+- **B (daily bars, 2018-2023):** entry on a prior-day-high break with the stop at the setup-day low. Reported with conservative and optimistic entry-day bounds.
+- **Control:** RANDOM entries in the same leader stocks.
+
+**A, intraday (S1 X9 primary; explore / validate):**
+
+| | trades | net/trade | excess vs universe (t) | win | avg win / loss | avg R |
+|---|---|---|---|---|---|---|
+| S1 pullback, X9 | 13,773 / 6,191 | -0.18% / -0.71% | -0.28% (-2.7) / -1.00% (-7.2) | 17% | +8.6% / -2.3% | -0.05 / -0.18 |
+| S1, X21 | same | -0.19% / -0.71% | -0.41% / -1.18% | 11% | +15% / -2.5% | -0.01 / -0.15 |
+| S2 inside + convergence, X9 | 355 / 65 | -0.59% / -0.04% | -0.80% / -0.86% | 13-17% | +6-11% / -2% | |
+| RANDOM leaders, X9 | 4,007 / 1,826 | -0.13% / -0.26% | -0.21% / -0.49% | 13% | +10% / -1.8% | |
+
+- **Profile:** median risk 1.5-2.1%. About half of all trades end on the entry day, nearly all stopped at the low of day. The trade statistics look like the style: a 15-17% win rate with wins 4-6x the losses.
+- **Before costs** the primary was about 0% (explore) and -0.5% (validate) per trade.
+- **Against the control:** worse than entering the same leaders at 10:00 on random days.
+
+**B, daily, 2018-2023:**
+- S1 X9 excess -0.8% to -1.0% (explore) and -1.1% to -1.3% (validate), across both entry-day bounds. RANDOM was about -0.6%.
+- S2 X9 excess -0.8% to -1.1% and -1.1% to -1.3%.
+
+**Verdict: FAIL.** No version is positive against the universe, and the breakout/pullback timing does worse than random entries in the same stocks. The holdout and test periods were not opened.
+
+**Caveat:** the rules are inferred from secondary sources. A discretionary trader's edge may sit in stock selection (a handful of names, not the ~45 signals a day this filter produces), sizing up in strong markets, and trade management, none of which a mechanical test captures.
