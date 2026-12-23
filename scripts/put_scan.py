@@ -244,7 +244,10 @@ def snapshot_puts(s: requests.Session, ticker: str, spot: float, cfg: Settings,
             "expiration_date": d.get("expiration_date"),
             "strike_price": d.get("strike_price"),
             "underlying_price": ua.get("price") or spot,
-            "last": day.get("close"),
+            # Before the open the "day" block resets to the new session and
+            # holds only previous_close, so fall back to that.
+            "last": day.get("close") if day.get("close") is not None else day.get("previous_close"),
+            "from_prev_close": day.get("close") is None and day.get("previous_close") is not None,
             "volume": day.get("volume"),
             "last_trade_ns": day.get("last_updated"),
             "bid": q.get("bid"),
@@ -311,7 +314,8 @@ def historical_puts(s: requests.Session, ticker: str, spot: float, cfg: Settings
         rows.append({
             "underlying_ticker": ticker, "ticker": c["ticker"],
             "expiration_date": c["expiration_date"], "strike_price": k,
-            "underlying_price": spot, "last": price, "volume": bars[0].get("v"),
+            "underlying_price": spot, "last": price, "from_prev_close": False,
+            "volume": bars[0].get("v"),
             "last_trade_ns": bars[0].get("t", 0) * 1_000_000,
             "bid": None, "ask": None, "open_interest": None,  # not available point-in-time
             "delta": delta, "implied_volatility": iv,
@@ -491,10 +495,13 @@ def scan(cfg: Settings) -> pd.DataFrame:
     df["spread_pct"] = np.where(has_quote, (df["ask"] - df["bid"]) / df["mid"], np.nan)
     # Conservative premium: the bid when quoted, else the last trade.
     df["premium"] = np.where(has_quote, df["bid"], df["last"])
-    df["premium_source"] = np.where(has_quote, "bid", "last_trade")
+    prev = df["from_prev_close"].fillna(False).astype(bool)
+    df["premium_source"] = np.select([has_quote, prev], ["bid", "prev_close"], "last_trade")
     df["last_trade_et"] = pd.to_datetime(df["last_trade_ns"], unit="ns", utc=True).dt.tz_convert(NY)
     # A last trade from an earlier session is stale: the stock has moved since.
-    df["fresh_price"] = has_quote | (df["last_trade_et"].dt.date == day)
+    # Pre-open, previous_close is the last session's close: accepted, flagged
+    # in premium_source (a contract that didn't trade then may carry an older price).
+    df["fresh_price"] = has_quote | prev | (df["last_trade_et"].dt.date == day)
     # Adjusted contracts (after spinoffs, special dividends, mergers) get a new
     # root such as HON2 and deliver something other than 100 shares; their
     # prices are meaningless against today's stock price.
@@ -522,13 +529,29 @@ def scan(cfg: Settings) -> pd.DataFrame:
         & df["fresh_price"]
         & df["delta"].between(cfg.delta_min, cfg.delta_max)
         & (df["premium"] > 0)
-        & (df["volume"].fillna(0) >= cfg.min_volume)
+        & ((df["volume"].fillna(0) >= cfg.min_volume) | prev)  # no volume yet pre-open
         & oi_ok
         & (df["spread_pct"].isna() | (df["spread_pct"] <= cfg.max_spread_pct))
         & df["annual_return"].between(cfg.min_annual_return, cfg.max_annual_return)
         & (df["collateral"] <= cfg.max_collateral)
     ].copy()
     print(f"Contract filters: {n0:,} -> {len(df):,}")
+
+    # Pre-open, previous_close can be days old for a contract that didn't trade
+    # in the last session. Confirm each one against that session's daily bar.
+    prev_rows = df.index[df["premium_source"] == "prev_close"]
+    if len(prev_rows):
+        def session_volume(tk: str) -> float:
+            bar = get_json_or_none(s, f"/v2/aggs/ticker/{tk}/range/1/day/{day}/{day}")
+            res = (bar or {}).get("results") or []
+            return res[0].get("v", 0) if res else 0
+
+        vols = parallel_map(session_volume, df.loc[prev_rows, "ticker"].tolist(),
+                            cfg.workers, "pre-open price check")
+        df.loc[prev_rows, "volume"] = vols
+        stale = prev_rows[[v < cfg.min_volume for v in vols]]
+        df = df.drop(stale)
+        print(f"Pre-open check: dropped {len(stale):,} contracts with no trade on {day}")
     if df.empty:
         return df
 
@@ -630,6 +653,7 @@ def main() -> None:
         "stock_price": df["underlying_price"].round(2),
         "strike": df["strike_price"],
         "premium": df["premium"],
+        "premium_source": df["premium_source"],
         "premium_per_contract": (df["premium"] * 100).round(0),
         "collateral": df["collateral"].round(0),
         "breakeven": df["breakeven"].round(2),
