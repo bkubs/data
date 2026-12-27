@@ -985,3 +985,19 @@ Added 2026-12-07 to 2026-12-11: about 8,200 tickers a day. Run with:
 **Verdict: FAIL.** No version is positive against the universe, and the breakout/pullback timing does worse than random entries in the same stocks. The holdout and test periods were not opened.
 
 **Caveat:** the rules are inferred from secondary sources. A discretionary trader's edge may sit in stock selection (a handful of names, not the ~45 signals a day this filter produces), sizing up in strong markets, and trade management, none of which a mechanical test captures.
+
+## 9/21/50 EMA signals across all equities (plan: results/ema_plan.md; code: mdata/studies/ema.py; table: results/ema_results.md)
+
+**Setup:**
+- **Universe:** about 2,000-3,000 stocks a day (common stock, close >= $5, ADV >= $5M) plus the top-500 large caps, 2017-12 to 2023-12.
+- **Signals:** 14 (above/below each EMA, bull/bear stacks, 9/21 crosses, price crosses of the 21/50, bounce off the 21 in an uptrend, over-extension from the 21).
+- **Measurement:** enter at the next open, hold 1/5/21 days.
+- **Excess:** relative to all stocks, and also relative to stocks with the same 21-day past return ("controlled": what the EMA adds beyond recent performance).
+
+**Results:**
+- **Primary (5-day controlled excess, broad):** 0 of 14 signals pass. The largest in explore was a close crossing above the 21 EMA: -19 bp (t -2.0), which went to -5 bp (t -0.4) in validate.
+- **Direction:** the "bullish" signals were usually slightly negative and the "bearish" ones slightly positive, typically -5 to -20 bp vs +5 to +30 bp over 5 days, mostly |t| < 2. That is mild short-term reversal, the opposite of what the signals imply.
+- **Across all horizons and scopes,** only one cell reached |t| >= 3: STACK_BEAR at 1 day, broad, +4.3 bp (t 4.1) in explore. It flipped to -1.2 bp in validate and is far below trading costs.
+- **21-day signs** flip between periods (for example the 9/21 cross down was +99 bp, t 2.0, in explore and -165 bp, t -2.6, in validate). That is noise.
+
+**Verdict:** across all equities, 9/21/50 EMA signals carry no reliable predictive value for relative returns. They describe what price already did, and once recent performance is controlled for they add nothing. The test period was not opened.
