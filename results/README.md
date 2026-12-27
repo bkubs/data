@@ -1001,3 +1001,32 @@ Added 2026-12-07 to 2026-12-11: about 8,200 tickers a day. Run with:
 - **21-day signs** flip between periods (for example the 9/21 cross down was +99 bp, t 2.0, in explore and -165 bp, t -2.6, in validate). That is noise.
 
 **Verdict:** across all equities, 9/21/50 EMA signals carry no reliable predictive value for relative returns. They describe what price already did, and once recent performance is controlled for they add nothing. The test period was not opened.
+
+## Lead-lag between stock pairs at 1 and 5 minutes (plan: results/leadlag_plan.md; code: mdata/studies/leadlag.py; tables: results/leadlag_results.md)
+
+**Setup:**
+- **Instruments:** 116 (the 100 most-traded liquid stocks, fixed in advance, plus 16 ETFs), giving 13,340 ordered pairs.
+- **Data:** regular-hours bars. Pairs were selected on explore (Dec 2024 to Feb 2026) and tested on validate (Mar-Aug 2026).
+- **Trade:** when the leader moves >= 2 sd in bar t, trade the follower in the same direction from the first trade of bar t+1 to that bar's close.
+- **Costs:** the follower's real NBBO spread (sampled from Massive quotes) plus fees.
+
+**Lead-lag exists but is tiny:**
+- The average lag-1 correlation from SPY to a stock is 0.020 at 1 minute and 0.010 at 5 minutes.
+- The best pairs reach 0.05-0.07 in explore, and most shrink by half or more in validate.
+- **Persistent ones:** the healthcare/staples complex leading AMGN (for example XLV to AMGN 0.057 to 0.054) and XLV to ABBV.
+- **Followers:** the names that "lag" (SPOT, MA, AMGN, MCD) are the ones with wider spreads (MA about 5.5 bp, AMGN about 7 bp, versus AAPL 1 bp and QQQ 0.4 bp). That is consistent with slower price updating, not a free signal.
+
+**Trading test** (20 top pairs per selection method, net of spread):
+
+| bars | selection | gross explore / validate | spread | net validate (t) |
+|---|---|---|---|---|
+| 1 min | raw | +0.76 / +0.47 bp | 10.0 bp | -8.4 bp (-48) |
+| 1 min | market-residual | +0.54 / +0.37 bp | 7.4 bp | -6.7 bp (-58) |
+| 5 min | raw | +2.37 / +0.39 bp | 7.6 bp | -6.0 bp (-15) |
+| 5 min | market-residual | +1.97 / +0.65 bp | 5.7 bp | -6.1 bp (-13) |
+
+- The predictable move is real at 1 minute (validate gross t about 2.7-2.9), but it is 0.4-0.6 bp per trade, smaller than even AAPL's 1 bp spread.
+- The best-cost pair, SPY to QQQ, makes 0.11 bp gross against a 0.33 bp spread.
+- At 5 minutes the gross fades to insignificance out of sample.
+- **Verdict: FAIL.** Lead-lag is measurable but not exploitable by crossing the spread. The holdout was not opened.
+- **Not tested:** capturing it with passive limit orders. That runs into adverse selection and needs order-book data.
