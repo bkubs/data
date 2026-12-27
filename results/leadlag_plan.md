@@ -37,3 +37,7 @@ Written before any result is looked at.
 ## Also reported
 - Persistence: the correlation in validate of the explore-selected pairs.
 - The average lag correlation of the market's lead (SPY to each stock).
+
+## Clarification before any results (data hygiene)
+- The raw ADV top-100 includes thinly traded or glitchy symbols (BH.A, FNWD, LPBB, MTVA) and duplicate share classes (GOOG vs GOOGL, BRK.A vs BRK.B).
+- **Rule:** rank by ADV20 on 2024-11-29 and drop GOOG and BRK.A. Keep a name only if it has a regular-hours bar in >= 95% of minutes over 20 sample days in November 2024 (before the study window). Take the first 100 that remain.
