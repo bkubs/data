@@ -141,11 +141,16 @@ class Arr:
 def simulate(A: Arr, t: pl.DataFrame) -> pl.DataFrame:
     """t: ticker, setup, side(+1/-1), i0, entry, stop, stopped0 (bool), exit0, close_entry (bool), mom, cost, mkt."""
     rows = []
+    last_exit = {}  # one open trade per ticker per setup/version/bound/exit (fix: no re-entry while a trade is open)
+    t = t.sort("ticker", "setup", "i0")
     for r in t.iter_rows(named=True):
         i0, e, s, side = r["i0"], r["entry"], r["stop"], r["side"]
         te = A.tend[r["ticker"]]
         trails = TRAILS if side == 1 else {"COVER": None}
         for xn, col in trails.items():
+            key = (r["ticker"], r["setup"], r["version"], r["bound"], xn)
+            if key in last_exit and i0 <= last_exit[key]:
+                continue
             if r["stopped0"]:
                 px, xr = r["exit0"], i0
             elif side == 1:
@@ -157,7 +162,9 @@ def simulate(A: Arr, t: pl.DataFrame) -> pl.DataFrame:
             risk = abs(1 - s / e)
             base = A.U[i0] if r["close_entry"] else (A.U[i0 - 1] if i0 > 0 else A.U[i0])
             uret = math.exp(A.U[xr] - base) - 1
+            last_exit[key] = xr
             rows.append({**{k: r[k] for k in ("ticker", "setup", "version", "bound", "mom", "mkt")}, "exit": xn, "date": A.dates[i0],
+                         "entry_min": r.get("entry_min"), "close1": r.get("close1"),
                          "exit_date": A.dates[xr], "ret": ret, "excess": ret - side * uret, "R": gross / max(risk, 1e-4), "risk": risk,
                          "hold": int(A.di[xr] - A.di[i0])})
     return pl.DataFrame(rows)
@@ -216,7 +223,7 @@ def daily_trades(d: pl.DataFrame, lo, hi, seed=5) -> pl.DataFrame:
     out.append(ep.with_columns(setup=pl.lit("EP"), side=pl.lit(1), stopped0=pl.lit(False), exit0=pl.col("stop"), close_entry=pl.lit(True),
                                bound=pl.lit("exact")))
     keep = ["ticker", "setup", "side", "i0", "entry", "stop", "stopped0", "exit0", "close_entry", "bound", "mom", "close1", "adv_prev", "mkt1"]
-    t = pl.concat([x.select(keep) for x in out], how="vertical_relaxed").rename({"mkt1": "mkt"})
+    t = pl.concat([x.select(keep) for x in out], how="vertical_relaxed").rename({"mkt1": "mkt"}).with_columns(entry_min=pl.lit(None, pl.Int64))
     return t.with_columns(cost=pl.Series(cost_of(t["close1"].to_numpy(), t["adv_prev"].fill_null(0).to_numpy())), version=pl.lit("daily"))
 
 
@@ -271,7 +278,7 @@ def intraday_day(args):
         hit = np.flatnonzero(after & ((lo <= stop) if side == 1 else (hi >= stop)))
         stopped = len(hit) > 0
         exit0 = (min(op[hit[0]], stop) if side == 1 else max(op[hit[0]], stop)) if stopped else np.nan
-        out.append({**cd, "entry_raw": entry, "stop_raw": stop, "stopped0": stopped, "exit0_raw": exit0, "side": side})
+        out.append({**cd, "entry_raw": entry, "stop_raw": stop, "stopped0": stopped, "exit0_raw": exit0, "side": side, "entry_min": int(m[k])})
     return out
 
 

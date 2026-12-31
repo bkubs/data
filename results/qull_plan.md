@@ -68,3 +68,7 @@ Written before any result is looked at.
 - **Primary:** BO, daily, conservative bound, M10, with the market switch.
 - **Bar:** per-trade excess > 0 with t >= 2 in explore and validate, and above the RANDOM control.
 - The intraday BO is reported as confirmation. EP and PS are secondary.
+
+## Correction after the first run (bug fix, not tuning)
+- The simulator allowed a new entry in a ticker while an earlier trade in the same ticker and setup was still open. A stock that set up on consecutive days (QMMM, Sept 2025) was counted three times, each at +900% to +1,600%.
+- Fixed: one open trade per ticker per setup, version, bound and exit, as in the earlier swing plan. The entry minute is now recorded for the intraday spread check.
