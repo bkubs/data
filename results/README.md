@@ -1138,3 +1138,39 @@ The evaluation rule was committed before running: real NBBO spreads, a borrow fe
 - **Few events:** the parabolic condition fired only 7-20 times a month (versus 12-52 earlier), so 43 trades. Monthly results were -0.4%, -11.9%, -8.2% and +0.4%.
 - The sample is small, but the pre-registered test is negative.
 - **Conclusion:** no Qullamaggie-style setup survives. The parabolic short's explore/validate edge did not hold up in the holdout once real trading costs are applied.
+
+## Eight information-based ideas (plan: results/ideas8_plan.md; code: fetch_8k.py, events8.py, optpos.py, ideas_port.py; tables: events8_results.md, optpos_results.md, ideas_port_results.md)
+
+**Data-coverage finding:** Massive's earnings 8-K data (earnings.parquet) and its 8-K text feed both start in 2020, not 2003.
+- The pre-set periods were kept unchanged. "Explore 2017-12 to 2021-12" is effectively 2020-21 for the filing studies, and 2021 for the earnings-timing tests, which need the prior year's date.
+- This also applies to earlier earnings-gap / EP tests (swing S3, swing5 EP, qull EP): their first period had only 2020-21 data.
+
+| # | idea | primary | explore | validate | verdict |
+|---|---|---|---|---|---|
+| 1 | earnings-announcement premium (buy E-6, sell E-1) | excess | -0.39% (t -2.0), 8,787 events | -0.27% (t -2.3), 16,614 | FAIL (negative) |
+| 2 | late reporters, short | short excess | +0.22% (0.7) | -0.55% (-1.1) | FAIL |
+| 3 | 8-K warning-sign basket, short 20d | short excess | -0.69% (-1.9), 2,581 | +0.46% (2.2), 2,369 | FAIL (sign flip) |
+| 4 | buyback authorizations, long 20d | excess | +0.54% (1.0), 720 | -0.16% (-0.3), 777 | FAIL |
+| 5 | options IV skew, long low / short high, weekly | net | -14 bp/wk (-0.3) | -7 bp/wk (-0.1) | FAIL |
+| 6 | volatility-managed SPY (cap 1.0) | Sharpe vs SPY | 0.60 vs 0.41 | 0.65 vs 0.69 | FAIL (Sharpe test) |
+| 7a | options-expiration week, SPY | diff vs other weeks | -2.9 bp (-0.1) | -8.4 bp (-0.3) | FAIL |
+| 7b | same-calendar-month seasonality, deciles | net | -1.0%/mo (-1.6) | -0.5%/mo (-0.9) | FAIL |
+| 8 | pairs trading, distance method | monthly | -0.02% (-0.3) | -0.06% (-0.5) | FAIL |
+
+**Details:**
+- **3, individual warning signs** (short side, 20d / 60d):
+  - delisting notices (3.01): -3.7% / +1.7% at 20d, -6.3% / +4.6% at 60d (sign flips; the 2020-21 meme and SPAC rallies hurt the shorts);
+  - restatements (4.02): -3.3% / +0.7%;
+  - CFO departure (a broad text proxy, about 3,400 a year): -0.4% / +0.3%.
+  - Nothing consistent.
+- **4, dividends:**
+  - DIV_UP (raise >= 10%): +0.44% (t 0.6) / +1.02% (t 1.6) at 20d and +1.65% (0.9) / +1.87% (1.7) at 60d. Positive in both periods but not significant: the closest thing to a lead in this batch.
+  - DIV_INIT: +1.4% / +1.8% at 20d with t about 0.
+- **5, options:**
+  - ~117 stocks a week qualify (all three contracts traded). Rank correlation with next-week excess: skew +0.016 (the wrong sign), CPIV -0.014 / -0.006.
+  - Weekly turnover costs (~17 bp) exceed any gross effect.
+  - Only two years of data.
+- **6, volatility-managed SPY:** cut drawdowns (-35% vs -55% in 2004-14, -26% vs -34% in 2015-20), with average exposure 0.91. A better Sharpe in 2004-14 but slightly worse in 2015-20. As with trend filters, it is a risk tool, not an edge.
+- **8, pairs:** about 0 after costs in both periods (20 same-industry pairs, 2-sigma entry, 6-month windows).
+
+**Verdict:** none of the eight passes. The test periods were not opened.
