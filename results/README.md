@@ -1030,3 +1030,56 @@ Added 2026-12-07 to 2026-12-11: about 8,200 tickers a day. Run with:
 - At 5 minutes the gross fades to insignificance out of sample.
 - **Verdict: FAIL.** Lead-lag is measurable but not exploitable by crossing the spread. The holdout was not opened.
 - **Not tested:** capturing it with passive limit orders. That runs into adverse selection and needs order-book data.
+
+## Five swing candidates (plan: results/swing5_plan.md; code: mdata/studies/swing5.py; tables: results/swing5_*_results.md)
+
+These are the five closest leads from earlier studies, each tested once on explore and validate.
+
+**1. Weekly industry-relative reversal, lower turnover** (2018-21 / 2022-23, weekly):
+
+| variant | gross bp/wk (t) | net bp/wk (t) | net %/yr | turnover |
+|---|---|---|---|---|
+| REV0 weekly deciles (replication) | +31.7 (1.4) / +38.4 (1.7) | +6.8 (0.3) / +13.7 (0.6) | 3.5 / 7.1 | 84% |
+| REV1 buffer 10/30 (primary) | +25.7 (1.2) / +30.8 (1.5) | +5.5 (0.3) / +10.8 (0.5) | 2.9 / 5.6 | 66% |
+| REV2 buffer, top-500 | +19.0 (0.9) / +38.2 (1.7) | +0.8 (0.0) / +22.2 (1.0) | 0.4 / 11.5 | 66% |
+| REV3 biweekly | +34.7 / -82.8 per 2 wks | +7.2 / -109.4 | | 86% |
+
+- The buffer cut turnover only from 84% to 66% and weakened the signal by about as much. **FAIL.**
+- REV3 depends on which alternate Fridays are used (the other phase gives +13.7 / +67.0 bp gross): that is noise from 52 observations.
+- The reversal signal is persistent in both periods but still not significant and not big enough after costs.
+
+**2. 52-week-low limit buy, wider universe** (point-in-time: >= $10, ADV >= $20M; market-neutral net):
+- L52W (primary): +38.9 / +35.0 bp per trade on about 6,100 trades a period. Monthly-cluster t is -0.7 / 1.7: crash months with many fills and big rebounds lift the trade-weighted mean, while the typical month is near zero.
+- L52I, keeping only stock-specific lows (lagging the industry by >= 5%): +25 / +22 bp, t 1.5 / 0.7. The filter hurt; industry-wide lows did better (+60 / +42 bp, t -0.4 / 2.5).
+- **FAIL.**
+
+**3. Cross-asset trend with volatility scaling** (10 ETFs, history from 2003; explore 2005-14 / validate 2015-20):
+
+| | CAGR | vol | Sharpe | maxDD |
+|---|---|---|---|---|
+| TREND1 12m momentum (primary) | 5.1 / 2.1% | 4.1 / 4.1% | **0.87** / 0.28 | **-5.1 / -8.7%** |
+| TREND2 10-month SMA | 4.2 / 2.8% | 4.1 / 3.7% | 0.67 / 0.51 | -4.2 / -5.7% |
+| ALWAYS (same weights, no signal) | 4.9 / 3.6% | 5.1 / 5.7% | 0.68 / 0.48 | -10.7 / -13.8% |
+| 60/40 SPY/IEF | 7.2 / 9.7% | 11.3 / 10.3% | 0.54 / 0.86 | -31.4 / -19.1% |
+| SPY | 7.6 / 12.7% | 20.3 / 18.3% | 0.39 / 0.69 | -55.2 / -33.7% |
+
+- The signal roughly halved drawdowns in both periods, including 2008, versus the same portfolio always invested.
+- Sharpe improved in 2005-14 but fell in 2015-20. **FAIL** on the pre-set Sharpe test.
+- As before, it works as drawdown control, not a return enhancer. Low volatility here comes from the 10% per-asset volatility scaling with about half the money in T-bills.
+
+**4. SPY calendar effects** (2003-14 / 2015-20):
+- **Turn of month:** +3.5 / +1.8 bp a day versus other days (t 0.6 / 0.25).
+- **Pre-holiday:** +7.8 / +0.1 bp (t 0.8 / 0.0).
+- **Strategy** (SPY only on those days, about 21% of days): Sharpe 0.42 / 0.37 versus buy and hold 0.46 / 0.69.
+- **FAIL.** The classic effects are not visible in 2003-2020.
+
+**5. Earnings-gap continuation** (gap >= 10% on 3x volume, >= $5, ADV >= $5M; about 480 / 560 events):
+- EPB, strong close plus a neglected stock (primary): H20 excess +0.94% (t -0.3) / +0.91% (t 1.7), on only 54 / 106 events.
+- All events, H20: -0.68% / +1.75% (t -0.7 / 1.9).
+- H60 flips sign between periods (EPB +10.7% / -2.5%).
+- The tighter filters did not beat the events that failed them (the control). **FAIL.**
+- Big up-gaps on earnings are rare: only about 1.4% of eligible filings open 10% or more higher on day 0.
+
+**Verdict:** none of the five passes. The test period stays unopened. The most durable findings are descriptive:
+- the weekly reversal signal exists before costs (t about 1.5 in both periods);
+- trend filters roughly halve cross-asset drawdowns.
