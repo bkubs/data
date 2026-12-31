@@ -1083,3 +1083,41 @@ These are the five closest leads from earlier studies, each tested once on explo
 **Verdict:** none of the five passes. The test period stays unopened. The most durable findings are descriptive:
 - the weekly reversal signal exists before costs (t about 1.5 in both periods);
 - trend filters roughly halve cross-asset drawdowns.
+
+## Qullamaggie-style system, full replication (plan: results/qull_plan.md; code: mdata/studies/qull.py, qull_ps_check.py; tables: results/qull_results.md)
+
+**Rules:**
+- **Leaders:** top 2% by 1-, 3- or 6-month return, ADR20 >= 4%, a tight base with higher lows near the 10/20-day SMAs. Price >= $5, ADV >= $10M.
+- **Setups:** BO (breakout above the 10-day high); EP (earnings gap >= 10%); PS (parabolic short: up >= 100% in 5 days, or >= 50% for large caps).
+- **His management:** sell 1/3 after day 3, stop to breakeven, trail the rest on SMA10 (or SMA20). Optional QQQ 10/20-day switch.
+- **Versions:** daily 2018-2023, and intraday (5-minute ORH/ORL entries, low/high-of-day stops) Dec 2024 to Aug 2026.
+- **Bug fixed after the first run:** re-entries were allowed while a trade in the same ticker was open (QMMM counted three times at +900% to +1,600%). One open trade per ticker is now enforced.
+
+**Per trade, excess vs the universe (explore / validate), M10 trail:**
+
+| setup | version | trades | excess (t) | win | avg win / loss |
+|---|---|---|---|---|---|
+| BO, switch on, conservative (PRIMARY) | daily | 1,364 / 545 | -1.12% (-4.0) / -1.81% (-5.8) | 29-37% | +8-9% / -6% |
+| BO, switch on, optimistic bound | daily | 1,289 / 509 | -0.55% / -1.39% | 32-41% | |
+| RANDOM leaders, switch on | daily | 3,388 / 1,335 | -0.93% / -0.99% | 24-27% | +8-9% / -4% |
+| EP, switch on | daily | 150 / 101 | -0.75% / -1.17% | 45% | +5-6% / -5% |
+| BO, all days | intraday | 670 / 357 | +2.16% (0.7) / -1.97% (-2.3) | 23-26% | +24% / -5% (explore) |
+| EP | intraday | 417 / 192 | -0.22% / -1.06% | 29-38% | |
+| **PS (short), all days** | intraday | 362 / 193 | **+3.70% (3.1) / +3.20% (3.8)** | 31-35% | +27% / -7 to -10% |
+| PS (short), conservative | daily | 327 / 107 | +1.63% (1.4) / +1.03% (0.7) | 52-59% | +17-19% / -18% |
+
+- **Breakouts (the primary):**
+  - **FAIL:** worse than random entries in the same leaders, in both periods.
+  - The market switch helped (about +0.4 points) but did not make it positive.
+  - Intraday breakouts were positive in explore only because of the top 1% of trades (more than 100% of P&L).
+- **EP:** fail.
+- **Portfolio** (0.5% risk per trade, at most 10 positions, realized P&L):
+  - BO with the switch: -15% / -29% a year (QQQ +27% / +2%);
+  - EP: +2% / -2%.
+- **Parabolic shorts** were the only positive setup, and not driven by outliers (the top 1% of trades is about 15% of P&L). Realism check against Massive quotes:
+  - real NBBO spreads at entry are 0.65-0.88% (median), about twice the modelled cost;
+  - with real spreads and no borrow fee: +2.7% (t 2.3) / +1.6% (t 1.6);
+  - with 100%/yr borrow: +1.3% / +0.2%; with 300%/yr: negative;
+  - the short-sale restriction was already active at 38% of entries (shorting only above the bid, often unfillable). Excluding those, at 100%/yr borrow: +1.0% (t 1.6) / +2.4% (t 2.8);
+  - borrow availability and rates are unknown with this data and are usually poor for these names (median price $16, 36% under $10).
+- **Verdict:** the primary fails and no long setup has an edge. The parabolic short is a conditional lead: real before borrow, but only tradable if you can locate shares cheaply and outside short-sale-restriction days. The test and holdout periods were not opened.
