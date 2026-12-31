@@ -1121,3 +1121,20 @@ These are the five closest leads from earlier studies, each tested once on explo
   - the short-sale restriction was already active at 38% of entries (shorting only above the bid, often unfillable). Excluding those, at 100%/yr borrow: +1.0% (t 1.6) / +2.4% (t 2.8);
   - borrow availability and rates are unknown with this data and are usually poor for these names (median price $16, 36% under $10).
 - **Verdict:** the primary fails and no long setup has an edge. The parabolic short is a conditional lead: real before borrow, but only tradable if you can locate shares cheaply and outside short-sale-restriction days. The test and holdout periods were not opened.
+
+### Parabolic short, intraday: holdout, run once (Sep 1 to Dec 11, 2026; code: qull_ps_holdout.py; table: qull_ps_holdout.md)
+
+The evaluation rule was committed before running: real NBBO spreads, a borrow fee, and a primary pass of > 0 with t >= 1.5 at 100%/yr borrow.
+
+| borrow | trades | median spread | excess before real costs | excess after real costs (t monthly / daily) | win |
+|---|---|---|---|---|---|
+| 0%/yr | 43 | 1.51% | +0.43% | -1.39% (-1.3 / -0.4) | 33% |
+| **100%/yr (primary)** | 43 | 1.51% | +0.43% | **-2.67% (-1.7 / -0.8)** | 21% |
+| 300%/yr | 43 | 1.51% | +0.43% | -5.21% (-2.3 / -1.7) | 21% |
+| 100%/yr, no SSR at entry | 23 | 1.15% | +0.20% | -3.12% (-3.5 / -1.2) | 17% |
+
+- **FAIL.** Even before real costs the edge shrank from +3.2-3.7% (explore and validate) to +0.4%.
+- Spreads at entry were wider (median 1.5%), and the short-sale restriction was active at 47% of entries.
+- **Few events:** the parabolic condition fired only 7-20 times a month (versus 12-52 earlier), so 43 trades. Monthly results were -0.4%, -11.9%, -8.2% and +0.4%.
+- The sample is small, but the pre-registered test is negative.
+- **Conclusion:** no Qullamaggie-style setup survives. The parabolic short's explore/validate edge did not hold up in the holdout once real trading costs are applied.
