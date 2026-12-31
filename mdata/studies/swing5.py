@@ -21,6 +21,8 @@ PS = {"explore": (date(2017, 12, 1), date(2021, 12, 31)), "validate": (date(2022
       "test": (date(2024, 1, 1), date(2026, 11, 30))}
 PL = {"explore": (date(2005, 1, 1), date(2014, 12, 31)), "validate": (date(2015, 1, 1), date(2020, 12, 31)),
       "test": (date(2021, 1, 1), date(2026, 11, 30))}
+PC = {"explore": (date(2003, 10, 1), date(2014, 12, 31)), "validate": (date(2015, 1, 1), date(2020, 12, 31)),
+      "test": (date(2021, 1, 1), date(2026, 11, 30))}  # calendar study: as in the plan, from 2003-10
 TREND_ETFS = ["SPY", "EFA", "EEM", "IEF", "TLT", "TIP", "LQD", "GLD", "DBC", "VNQ"]
 
 
@@ -248,7 +250,7 @@ def cal(periods) -> pl.DataFrame:
     gap = (pl.col("nxt") - pl.col("date")).dt.total_days()
     s = s.with_columns(TOM=(pl.col("k_in_month") == pl.col("n_in_month")) | (pl.col("k_in_month") <= 3),
                        PREHOL=pl.when(wd <= 4).then(gap > 1).otherwise(gap > 3).fill_null(False),
-                       per=per(pl.col("date"), PL))
+                       per=per(pl.col("date"), PC))
     s = s.with_columns(IN=pl.col("TOM") | pl.col("PREHOL"))
     rows = []
     for p in periods:
