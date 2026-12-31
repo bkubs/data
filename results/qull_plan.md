@@ -72,3 +72,13 @@ Written before any result is looked at.
 ## Correction after the first run (bug fix, not tuning)
 - The simulator allowed a new entry in a ticker while an earlier trade in the same ticker and setup was still open. A stock that set up on consecutive days (QMMM, Sept 2025) was counted three times, each at +900% to +1,600%.
 - Fixed: one open trade per ticker per setup, version, bound and exit, as in the earlier swing plan. The entry minute is now recorded for the intraday spread check.
+
+## Holdout evaluation for the parabolic short (added before running it, after explore/validate)
+- **Scope:** PS, intraday version only, holdout 2026-09-01 to 2026-12-11. Trades still open on 2026-12-11 are closed at that day's close. Only PS candidates are computed; no other setup's holdout is looked at.
+- **Costs:**
+  - the real NBBO relative spread at the entry minute (+30 s), charged once per round trip in place of the modelled cost;
+  - borrow of 0%, 100% or 300% a year, times (hold days + 1) / 252.
+- **Primary:** excess vs the universe with real spreads and 100%/yr borrow, all trades.
+- **Pass:** mean > 0 with t >= 1.5 on monthly clusters. The window is short (about 3.5 months), so t is also reported on daily clusters.
+- **Also reported:** 0% and 300% borrow, and trades without the short-sale restriction at entry.
+- This is run once.

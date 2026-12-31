@@ -282,7 +282,7 @@ def intraday_day(args):
     return out
 
 
-def intraday_trades(d: pl.DataFrame, lo, hi, seed=5) -> pl.DataFrame:
+def intraday_trades(d: pl.DataFrame, lo, hi, seed=5, setups=None) -> pl.DataFrame:
     nx = d.select("ticker", pl.col("row").alias("i0"), pl.col("date").alias("d1"), pl.col("split_factor").alias("sf1"),
                   pl.col("close").alias("close1"), pl.col("mkt_prev").alias("mkt1"), pl.col("adv_prev").alias("adv1"),
                   pl.col("day_idx").alias("di1"), pl.col("prev_close").alias("prev_raw"))
@@ -305,6 +305,8 @@ def intraday_trades(d: pl.DataFrame, lo, hi, seed=5) -> pl.DataFrame:
         d.select("ticker", pl.col("row").alias("i0"), "mom", "adr", "elig"), on=["ticker", "i0"]).filter(pl.col("elig")).select(
         "ticker", "i0", "d1", "sf1", "close1", "mkt1", "adv1", "prev_raw", "mom", "adr", pl.lit(0.0).alias("pivot_raw"), pl.lit("EP").alias("setup"))
     cands = pl.concat([bo, lt, ps, ep], how="vertical_relaxed").unique(["ticker", "i0", "setup"])
+    if setups:
+        cands = cands.filter(pl.col("setup").is_in(list(setups)))
     jobs = [(k[0], g.to_dicts()) for k, g in cands.group_by("d1")]
     with ProcessPoolExecutor(4, mp_context=mp.get_context("spawn")) as ex:
         res = [r for rs in ex.map(intraday_day, jobs, chunksize=4) for r in rs]
